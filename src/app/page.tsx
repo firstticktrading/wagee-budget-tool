@@ -19,11 +19,11 @@ export default function Home() {
           Scaffold
         </p>
         <h1 className="text-3xl font-semibold tracking-tight">
-          Wagee Catering
+          Mad Shak&rsquo;s Catering
         </h1>
         <p className="text-base leading-relaxed text-neutral-600">
-          Corporate accounts and catering ordering for the cafe at Letcon Drive,
-          Bangholme. Businesses hold an account, order catering ahead of time,
+          Corporate accounts and catering ordering for Mad Shak&rsquo;s at 56 Letcon
+          Drive, Bangholme. Businesses hold an account, order catering ahead of time,
           and have their approved staff charge counter purchases to the same
           monthly invoice.
         </p>

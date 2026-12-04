@@ -1,6 +1,7 @@
-# Wagee Catering
+# Mad Shak's Catering
 
-Corporate accounts and catering ordering for the cafe at Letcon Drive, Bangholme.
+Corporate accounts and catering ordering for Mad Shak's, 56 Letcon Drive,
+Bangholme, Victoria.
 
 Businesses hold an account, order catering ahead of time, and have their approved
 staff charge counter purchases to the same monthly invoice.

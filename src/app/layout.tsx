@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Wagee Catering",
+  title: "Mad Shak's Catering",
   description:
-    "Corporate catering and accounts for the cafe at Letcon Drive, Bangholme.",
+    "Corporate catering and accounts for Mad Shak's, 56 Letcon Drive, Bangholme.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -1,3 +1,4 @@
+import { FULFILMENT_METHODS, PRICING_MODES } from "../domain/pricing";
 import {
   boolean,
   date,
@@ -50,7 +51,7 @@ export const spendLimitPeriod = pgEnum("spend_limit_period", [
 
 export const staffRole = pgEnum("staff_role", ["owner", "manager", "staff"]);
 
-export const pricingMode = pgEnum("pricing_mode", ["per_head", "platter"]);
+export const pricingMode = pgEnum("pricing_mode", PRICING_MODES);
 
 export const cateringOrderStatus = pgEnum("catering_order_status", [
   "draft",
@@ -62,10 +63,7 @@ export const cateringOrderStatus = pgEnum("catering_order_status", [
   "cancelled",
 ]);
 
-export const fulfilmentMethod = pgEnum("fulfilment_method", [
-  "pickup",
-  "delivery",
-]);
+export const fulfilmentMethod = pgEnum("fulfilment_method", FULFILMENT_METHODS);
 
 export const paymentMethod = pgEnum("payment_method", ["card", "invoice"]);
 
