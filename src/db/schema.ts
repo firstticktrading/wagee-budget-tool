@@ -280,12 +280,13 @@ export const packages = pgTable(
 
     mode: pricingMode("mode").notNull(),
     priceCents: integer("price_cents").notNull(),
-    /** Platters only: how many people it serves. */
-    serves: integer("serves"),
 
     /** Lead Time in days. 1 means next day. Same-day is deliberately not offered. */
     leadTimeDays: integer("lead_time_days").notNull().default(1),
     minQuantity: integer("min_quantity").notNull().default(1),
+
+    /** How many people one unit feeds. Null until someone records it. */
+    serves: integer("serves"),
 
     allergens: text("allergens"),
     imageUrl: text("image_url"),
@@ -294,6 +295,35 @@ export const packages = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("packages_cafe_idx").on(t.cafeId, t.active, t.sortOrder)],
+);
+
+
+/**
+ * A choice within a Package: the filling in a sandwich, the marinade on a
+ * skewer, which bourek. One Package, one group of choices, which is all the
+ * menu needs today.
+ */
+export const packageOptions = pgTable(
+  "package_options",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cafeId: uuid("cafe_id")
+      .notNull()
+      .references(() => cafes.id, { onDelete: "cascade" }),
+    packageId: uuid("package_id")
+      .notNull()
+      .references(() => packages.id, { onDelete: "cascade" }),
+
+    /** What the customer is being asked, e.g. "Filling". */
+    groupName: text("group_name").notNull(),
+    name: text("name").notNull(),
+    /** Added to the Package price when chosen. Usually zero. */
+    priceDeltaCents: integer("price_delta_cents").notNull().default(0),
+
+    active: boolean("active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (t) => [index("package_options_package_idx").on(t.packageId, t.sortOrder)],
 );
 
 // ---------------------------------------------------------------------------
@@ -471,6 +501,8 @@ export const cateringOrderItems = pgTable(
     /** Snapshots, so history survives a price change. */
     nameSnapshot: text("name_snapshot").notNull(),
     modeSnapshot: pricingMode("mode_snapshot").notNull(),
+    /** Which choice was made, e.g. "Falafel". Snapshotted like the price. */
+    optionSnapshot: text("option_snapshot"),
     unitPriceCents: integer("unit_price_cents").notNull(),
     quantity: integer("quantity").notNull().default(1),
     serves: integer("serves").notNull().default(1),
@@ -622,6 +654,8 @@ export const quoteItems = pgTable(
 
     nameSnapshot: text("name_snapshot").notNull(),
     modeSnapshot: pricingMode("mode_snapshot").notNull(),
+    /** Which choice was made, e.g. "Falafel". Snapshotted like the price. */
+    optionSnapshot: text("option_snapshot"),
     unitPriceCents: integer("unit_price_cents").notNull(),
     quantity: integer("quantity").notNull().default(1),
     serves: integer("serves").notNull().default(1),

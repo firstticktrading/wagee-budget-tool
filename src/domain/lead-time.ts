@@ -43,3 +43,43 @@ export function earliestServiceDate(
   const days = Math.max(1, requiredLeadTimeDays(lines));
   return addDays(localDateString(now, timeZone), days);
 }
+
+/** The wall-clock time an instant shows in a time zone, as YYYY-MM-DDTHH:mm:ss. */
+function wallClockInZone(instant: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  })
+    .formatToParts(instant)
+    .reduce<Record<string, string>>((acc, part) => {
+      acc[part.type] = part.value;
+      return acc;
+    }, {});
+
+  // Midnight can come back as hour 24 in some runtimes.
+  const hour = parts.hour === "24" ? "00" : parts.hour;
+  return `${parts.year}-${parts.month}-${parts.day}T${hour}:${parts.minute}:${parts.second}`;
+}
+
+/**
+ * The instant at which a wall-clock time occurs in a given zone.
+ *
+ * Needed for Slot cutoffs: "11am Melbourne" is a different instant in December
+ * than in June, and treating the local time as UTC would put every cutoff
+ * ten or eleven hours out.
+ */
+export function zonedWallTimeToUtc(
+  date: IsoDate,
+  time: string,
+  timeZone: string,
+): Date {
+  const naive = Date.parse(`${date}T${time}Z`);
+  const shownAsUtc = Date.parse(`${wallClockInZone(new Date(naive), timeZone)}Z`);
+  return new Date(naive + (naive - shownAsUtc));
+}

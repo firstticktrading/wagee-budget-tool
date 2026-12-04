@@ -4,7 +4,7 @@ import { DEFAULT_GST_BASIS_POINTS, gstContainedIn } from "./money";
  * Source of truth for the pricing modes. The database enum is built from this
  * list, so the two cannot drift apart.
  */
-export const PRICING_MODES = ["per_head", "platter"] as const;
+export const PRICING_MODES = ["per_head", "platter", "per_kg"] as const;
 export type PricingMode = (typeof PRICING_MODES)[number];
 
 export const FULFILMENT_METHODS = ["pickup", "delivery"] as const;
@@ -14,8 +14,16 @@ export type FulfilmentMethod = (typeof FULFILMENT_METHODS)[number];
 export type CartLine = {
   mode: PricingMode;
   unitPriceCents: number;
+  /**
+   * How many units: people for per_head, trays for platter, whole kilograms
+   * for per_kg. Kilograms are sold whole for now; fractional kilos would need
+   * this to carry a scale.
+   */
   quantity: number;
-  /** Platters only: how many people one platter serves. */
+  /**
+   * How many people one unit feeds. Always 1 for per_head. Null means nobody
+   * has recorded it yet, and the line then counts as feeding nobody.
+   */
   serves: number | null;
 };
 
@@ -54,6 +62,7 @@ export function lineTotalCents(line: CartLine): number {
  */
 export function lineServes(line: CartLine): number {
   if (line.mode === "per_head") return line.quantity;
+  // Platters and kilograms work the same way: one unit feeds `serves` people.
   return (line.serves ?? 0) * line.quantity;
 }
 

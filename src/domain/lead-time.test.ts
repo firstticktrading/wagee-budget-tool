@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addDays, earliestServiceDate, localDateString, requiredLeadTimeDays } from "./lead-time";
+import {
+  addDays,
+  earliestServiceDate,
+  localDateString,
+  requiredLeadTimeDays,
+  zonedWallTimeToUtc,
+} from "./lead-time";
 
 const MELBOURNE = "Australia/Melbourne";
 
@@ -56,5 +62,30 @@ describe("earliestServiceDate", () => {
     // 14:00 UTC is already Saturday in Melbourne, so next day is Sunday.
     const lateUtc = new Date("2026-12-04T14:00:00Z");
     expect(earliestServiceDate([{ leadTimeDays: 1 }], lateUtc, MELBOURNE)).toBe("2026-12-06");
+  });
+});
+
+describe("zonedWallTimeToUtc", () => {
+  it("resolves a summer wall-clock time, when Melbourne is UTC+11", () => {
+    expect(zonedWallTimeToUtc("2026-12-08", "11:00:00", MELBOURNE).toISOString()).toBe(
+      "2026-12-08T00:00:00.000Z",
+    );
+  });
+
+  it("resolves a winter wall-clock time, when Melbourne is UTC+10", () => {
+    expect(zonedWallTimeToUtc("2026-06-08", "11:00:00", MELBOURNE).toISOString()).toBe(
+      "2026-06-08T01:00:00.000Z",
+    );
+  });
+
+  it("round-trips back to the date it started from", () => {
+    const instant = zonedWallTimeToUtc("2026-12-08", "11:00:00", MELBOURNE);
+    expect(localDateString(instant, MELBOURNE)).toBe("2026-12-08");
+  });
+
+  it("is a no-op for UTC itself", () => {
+    expect(zonedWallTimeToUtc("2026-12-08", "11:00:00", "UTC").toISOString()).toBe(
+      "2026-12-08T11:00:00.000Z",
+    );
   });
 });
