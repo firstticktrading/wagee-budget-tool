@@ -20,5 +20,16 @@ that choice is a per-cafe setting rather than a code change.
   same PDFs, so adopting it later is a small job. At roughly 75 jobs a month this
   cafe would sit on the US$9 tier.
 - A cloud-connected printer (Star CloudPRNT, Epson Server Direct Print) is the
-  alternative where a venue will not keep a computer switched on, at the cost of
-  buying a specific printer.
+  alternative where a venue will not keep a computer switched on. The printer polls
+  our server and prints unattended, needing no computer, tablet or client app, for
+  roughly A$465-580 one-off and no monthly fee. It accepts text, ESC/POS or a
+  rendered image rather than PDF, so it needs an extra 80mm docket renderer, which is
+  small.
+- Unattended printing is deliberately NOT a catering requirement. Catering Orders
+  arrive days ahead, so the right rhythm is one batch print of the day's Run Sheet,
+  Dockets and Labels on the morning of. A docket printed days early gets lost.
+  Unattended printing becomes necessary only when retail online orders move off
+  HungryHungry, since those arrive unpredictably and must be acted on in minutes —
+  so the printer is a cost of that decision, not of this one.
+- A thermal docket printer cannot produce A4 Run Sheets or Avery Label sheets, so it
+  supplements the ordinary printer rather than replacing it.
