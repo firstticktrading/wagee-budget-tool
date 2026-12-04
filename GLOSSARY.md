@@ -20,6 +20,16 @@ _Avoid_: user, customer, contact, buyer
 An Orderer the Account has approved to order on its behalf.
 _Avoid_: whitelisted user, permitted user, member
 
+**Recipient**:
+The person a single item in a Catering Order is for, named so their box can be
+labelled. A Recipient is a name on a box, not someone who can place orders.
+_Avoid_: guest, staff member, eater, attendee
+
+**Roster**:
+An Account's saved list of Recipients, reused across Catering Orders so names are
+not retyped each time.
+_Avoid_: team list, staff list, contacts, employees
+
 **Invoiced Account**:
 An Account approved by the cafe to be billed on terms rather than pay at checkout.
 _Avoid_: credit account, on-account customer, trade account
@@ -74,7 +84,11 @@ _Avoid_: prep sheet, production list, kitchen sheet
 
 **Docket**:
 The printed ticket for a single Catering Order that travels with the food.
-_Avoid_: packing slip, label, order slip, ticket
+_Avoid_: packing slip, order slip, ticket
+
+**Label**:
+A printed sticker for one box, carrying its Recipient and any dietary note.
+_Avoid_: name tag, sticker, box label
 
 ### Market
 
