@@ -49,8 +49,15 @@ A named, saved set of Packages an Orderer reuses for a recurring occasion.
 _Avoid_: template, preset, saved cart, standing order
 
 **Enquiry**:
-A request for catering the menu cannot express, needing a human reply.
-_Avoid_: quote request, lead, custom order
+An inbound request for catering that needs a human reply before it can become a
+Catering Order, whether because the menu does not cover it or because the customer
+would rather ask than order.
+_Avoid_: lead, custom order, request
+
+**Quote**:
+A priced, itemised proposal sent in reply to an Enquiry, which becomes a Catering
+Order if the customer accepts it before it expires.
+_Avoid_: estimate, proposal, pricing, offer
 
 ### Menu
 
