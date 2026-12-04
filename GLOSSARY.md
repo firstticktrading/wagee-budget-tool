@@ -13,12 +13,22 @@ A business that orders catering and is billed for it.
 _Avoid_: customer, client, company, organisation
 
 **Orderer**:
-A person who places a Catering Order on behalf of an Account.
+A person who places orders on behalf of an Account.
 _Avoid_: user, customer, contact, buyer
 
 **Authorised Orderer**:
-An Orderer the Account has approved to order on its behalf.
+An Orderer the Account has approved to order on its behalf and charge to its
+invoice, within any Spend Limit the Account sets.
 _Avoid_: whitelisted user, permitted user, member
+
+**Account Charge**:
+A purchase billed to an Account's invoice rather than paid for at the time.
+_Avoid_: tab, house account, on-account purchase
+
+**Spend Limit**:
+The cap on what an Authorised Orderer may charge to their Account, per order or
+per period.
+_Avoid_: budget, allowance, credit limit
 
 **Recipient**:
 The person a single item in a Catering Order is for, named so their box can be
