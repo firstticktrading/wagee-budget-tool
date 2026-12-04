@@ -20,10 +20,14 @@ and walk-in charging therefore lands in V1 alongside order-ahead charging.
   and OCR errors would mean wrong invoices.
 - Staff capture the charge, not the customer, because staff hold the receipt.
 - It depends on staff remembering, so food can leave unpaid. The end-of-day view
-  lists the day's Account Charges to be checked against the account tender total in
-  OrderMate; a mismatch means one was missed.
-- OrderMate needs an "Account" payment type configured so the till balances when no
-  money changes hands. That is a back-office setting, not an integration.
+  lists the day's Account Charges so they can be checked against the till, however
+  the cafe chooses to reconcile. No POS payment type is required.
+- The Account sees its own charges and receipt images in a live view, not only on the
+  monthly invoice, so its finance contact can check spending whenever they like. This
+  heads off queries before they reach the cafe.
+- The cafe already runs its own receipt scanner over OneDrive. The app keeps its own
+  upload so each receipt stays attached to the charge it evidences; feeding totals in
+  from that scanner is a later optimisation, not a dependency.
 - Spend Limits apply to captured charges too: over-limit charges warn and need an
   explicit override with a note.
 

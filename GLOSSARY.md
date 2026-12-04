@@ -1,8 +1,9 @@
-# Catering Ordering
+# Corporate Accounts and Catering
 
-The language of the cafe's own catering ordering system: businesses in the local
-trade area ordering food ahead of time, produced to a daily run sheet. Deliberately
-separate from the cafe's counter and retail online ordering.
+The language of the cafe's own system for corporate food: businesses in the local
+trade area hold an account, order catering ahead of time against a daily run sheet,
+and have their approved staff charge counter purchases to the same invoice. Separate
+from the third-party platform that currently takes the cafe's retail online orders.
 
 ## Language
 
