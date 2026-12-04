@@ -9,9 +9,18 @@ glossary's words in code, tables and UI copy. If you introduce a concept that
 is not in the glossary, add it there in the same commit.
 
 **Already done, do not redo:** the database schema (`src/db/schema.ts`, 21
-tables), the pricing, lead-time and slot-availability rules
-(`src/domain/*.ts`, 53 tests), the real menu seed (`src/db/seed.ts`), and the
-server actions for the menu editor (`src/app/admin/menu/actions.ts`).
+tables), the pricing, lead-time, slot-availability and Choice-line rules
+(`src/domain/*.ts`, 69 tests), the real menu seed (`src/db/seed.ts`), and the
+whole menu editor — server actions and screens (`src/app/admin/menu/`).
+
+**Two traps already paid for.** Next 16 runs with `cacheComponents` on: a page
+that reads the database needs `await connection()` inside a component under its
+own `<Suspense>`, and `export const dynamic` is rejected outright. And a value
+exported from a `"use client"` module reaches a Server Component as a client
+reference, not as the value — shared constants belong in `src/domain/`.
+
+**One migration, not many.** `drizzle/` holds a single baseline. Nothing is
+deployed yet, so it was squashed after a rename; generate the next one normally.
 
 **Local setup:** `npm install`, copy `.env.example` to `.env`, point
 `DATABASE_URL` at a Postgres, then `npm run db:migrate && npm run db:seed`.
@@ -57,7 +66,12 @@ there is a test for token expiry and for single use.
 
 ---
 
-## T2 — Menu editor screens
+## T2 — Menu editor screens — DONE
+
+Built and verified against a real database. The list, create and edit screens
+live under `/admin/menu`. A Choice line may carry a signed surcharge
+(`Gluten free +2.50`), parsed by `src/domain/choices.ts`. Do not rebuild this;
+it still needs T1's sign-in in front of it.
 
 **Why:** "I can't edit the menu the way I want" is the single best reason this
 project exists. The owner curates the menu, not a developer.
@@ -65,7 +79,7 @@ project exists. The owner curates the menu, not a developer.
 **Do:** screens under `/admin/menu` on top of the finished actions in
 `src/app/admin/menu/actions.ts` — list grouped by category, create, and edit.
 Fields: name, description, category, pricing mode, price, serves, lead time,
-minimum quantity, sort order, active, and the option group with one choice per
+minimum quantity, sort order, active, and the Choice group with one Choice per
 line.
 
 Surface which items have no `serves` recorded. That gap is known and real: slot
@@ -74,8 +88,8 @@ feeding nobody. Make it easy to fill in.
 
 **Done when:** every seeded item can be edited from a phone, prices round-trip
 exactly through `parseDollarsToCents`, retiring an item hides it from the shop
-without touching past orders, and editing option choices never alters what a
-past order recorded.
+without touching past orders, and editing Choices never alters what a past order
+recorded.
 
 **Depends on:** T1.
 
@@ -104,7 +118,7 @@ servings booked, servings left and orders left.
 be a business that has never ordered before, on a phone.
 
 **Do:** `/` lists active Packages by category with price, description and the
-option chooser. Adding to the cart respects `minQuantity`. The cart persists
+Choice chooser. Adding to the cart respects `minQuantity`. The cart persists
 across a refresh, shows the running total via `priceOrder`, and shows the
 earliest date the order can be served via `earliestServiceDate` — explaining
 which item is driving it when one package forces a longer wait.
@@ -128,7 +142,7 @@ notes, then create the `catering_order` and its items.
 Re-check capacity inside the transaction that writes the order. Two people
 filling the last slot at once must not both succeed.
 
-Lines must snapshot name, mode, option and unit price. Order lead time is the
+Lines must snapshot name, mode, Choice and unit price. Order lead time is the
 longest in the cart.
 
 **Done when:** a complete order exists in the database with correct totals, GST

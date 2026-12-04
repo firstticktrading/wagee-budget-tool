@@ -7,7 +7,7 @@ CREATE TYPE "public"."fulfilment_method" AS ENUM('pickup', 'delivery');--> state
 CREATE TYPE "public"."invoice_status" AS ENUM('draft', 'issued', 'paid', 'overdue', 'void');--> statement-breakpoint
 CREATE TYPE "public"."payment_method" AS ENUM('card', 'invoice');--> statement-breakpoint
 CREATE TYPE "public"."payment_status" AS ENUM('unpaid', 'deposit_paid', 'paid', 'refunded');--> statement-breakpoint
-CREATE TYPE "public"."pricing_mode" AS ENUM('per_head', 'platter');--> statement-breakpoint
+CREATE TYPE "public"."pricing_mode" AS ENUM('per_head', 'platter', 'per_kg');--> statement-breakpoint
 CREATE TYPE "public"."quote_status" AS ENUM('draft', 'sent', 'accepted', 'declined', 'expired', 'superseded');--> statement-breakpoint
 CREATE TYPE "public"."spend_limit_period" AS ENUM('per_order', 'per_day', 'per_week', 'per_month');--> statement-breakpoint
 CREATE TYPE "public"."staff_role" AS ENUM('owner', 'manager', 'staff');--> statement-breakpoint
@@ -83,6 +83,7 @@ CREATE TABLE "catering_order_items" (
 	"package_id" uuid,
 	"name_snapshot" text NOT NULL,
 	"mode_snapshot" "pricing_mode" NOT NULL,
+	"choice_snapshot" text,
 	"unit_price_cents" integer NOT NULL,
 	"quantity" integer DEFAULT 1 NOT NULL,
 	"serves" integer DEFAULT 1 NOT NULL,
@@ -214,6 +215,17 @@ CREATE TABLE "orderers" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "package_choices" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"cafe_id" uuid NOT NULL,
+	"package_id" uuid NOT NULL,
+	"group_name" text NOT NULL,
+	"name" text NOT NULL,
+	"price_delta_cents" integer DEFAULT 0 NOT NULL,
+	"active" boolean DEFAULT true NOT NULL,
+	"sort_order" integer DEFAULT 0 NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "packages" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"cafe_id" uuid NOT NULL,
@@ -222,9 +234,9 @@ CREATE TABLE "packages" (
 	"category" text,
 	"mode" "pricing_mode" NOT NULL,
 	"price_cents" integer NOT NULL,
-	"serves" integer,
 	"lead_time_days" integer DEFAULT 1 NOT NULL,
 	"min_quantity" integer DEFAULT 1 NOT NULL,
+	"serves" integer,
 	"allergens" text,
 	"image_url" text,
 	"active" boolean DEFAULT true NOT NULL,
@@ -266,6 +278,7 @@ CREATE TABLE "quote_items" (
 	"package_id" uuid,
 	"name_snapshot" text NOT NULL,
 	"mode_snapshot" "pricing_mode" NOT NULL,
+	"choice_snapshot" text,
 	"unit_price_cents" integer NOT NULL,
 	"quantity" integer DEFAULT 1 NOT NULL,
 	"serves" integer DEFAULT 1 NOT NULL,
@@ -375,6 +388,8 @@ ALTER TABLE "invoices" ADD CONSTRAINT "invoices_cafe_id_cafes_id_fk" FOREIGN KEY
 ALTER TABLE "invoices" ADD CONSTRAINT "invoices_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "orderers" ADD CONSTRAINT "orderers_cafe_id_cafes_id_fk" FOREIGN KEY ("cafe_id") REFERENCES "public"."cafes"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "orderers" ADD CONSTRAINT "orderers_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "package_choices" ADD CONSTRAINT "package_choices_cafe_id_cafes_id_fk" FOREIGN KEY ("cafe_id") REFERENCES "public"."cafes"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "package_choices" ADD CONSTRAINT "package_choices_package_id_packages_id_fk" FOREIGN KEY ("package_id") REFERENCES "public"."packages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "packages" ADD CONSTRAINT "packages_cafe_id_cafes_id_fk" FOREIGN KEY ("cafe_id") REFERENCES "public"."cafes"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "promo_codes" ADD CONSTRAINT "promo_codes_cafe_id_cafes_id_fk" FOREIGN KEY ("cafe_id") REFERENCES "public"."cafes"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "promo_redemptions" ADD CONSTRAINT "promo_redemptions_cafe_id_cafes_id_fk" FOREIGN KEY ("cafe_id") REFERENCES "public"."cafes"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -407,6 +422,7 @@ CREATE INDEX "invoice_lines_invoice_idx" ON "invoice_lines" USING btree ("invoic
 CREATE UNIQUE INDEX "invoices_reference_unique" ON "invoices" USING btree ("cafe_id","reference");--> statement-breakpoint
 CREATE INDEX "invoices_account_idx" ON "invoices" USING btree ("account_id","status");--> statement-breakpoint
 CREATE UNIQUE INDEX "orderers_email_unique" ON "orderers" USING btree ("cafe_id","email");--> statement-breakpoint
+CREATE INDEX "package_choices_package_idx" ON "package_choices" USING btree ("package_id","sort_order");--> statement-breakpoint
 CREATE INDEX "packages_cafe_idx" ON "packages" USING btree ("cafe_id","active","sort_order");--> statement-breakpoint
 CREATE UNIQUE INDEX "promo_codes_code_unique" ON "promo_codes" USING btree ("cafe_id","code");--> statement-breakpoint
 CREATE INDEX "promo_redemptions_code_idx" ON "promo_redemptions" USING btree ("promo_code_id","account_id");--> statement-breakpoint

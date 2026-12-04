@@ -15,7 +15,7 @@ import { addDays, localDateString, zonedWallTimeToUtc } from "../domain/lead-tim
 
 const DAYS_OF_SLOTS = 60;
 
-type OptionSeed = { group: string; choices: string[] };
+type ChoiceSeed = { group: string; choices: string[] };
 type PackageSeed = {
   name: string;
   description?: string;
@@ -25,7 +25,7 @@ type PackageSeed = {
   serves: number | null;
   leadTimeDays: number;
   minQuantity: number;
-  options?: OptionSeed;
+  choices?: ChoiceSeed;
 };
 
 const SANDWICH_FILLINGS = [
@@ -50,13 +50,13 @@ const PACKAGES: PackageSeed[] = [
     description: "Filo pastry, cut into 3.",
     category: "Breakfast",
     mode: "per_head", priceCents: 500, serves: 1, leadTimeDays: 1, minQuantity: 6,
-    options: { group: "Filling", choices: ["Spinach & Cheese", "Beef & Onion"] },
+    choices: { group: "Filling", choices: ["Spinach & Cheese", "Beef & Onion"] },
   },
   {
     name: "Breakfast Cups",
     category: "Breakfast",
     mode: "per_head", priceCents: 600, serves: 1, leadTimeDays: 1, minQuantity: 6,
-    options: { group: "Choice", choices: ["Fruit & Granola Yoghurt", "Seasonal Fruit Cup"] },
+    choices: { group: "Choice", choices: ["Fruit & Granola Yoghurt", "Seasonal Fruit Cup"] },
   },
 
   // --- Sandwiches and wraps. Generously filled and cut to share. ---
@@ -65,14 +65,14 @@ const PACKAGES: PackageSeed[] = [
     description: "Generously filled and cut to share. Choose your own or go assorted.",
     category: "Sandwiches & Wraps",
     mode: "per_head", priceCents: 950, serves: 1, leadTimeDays: 1, minQuantity: 1,
-    options: { group: "Filling", choices: SANDWICH_FILLINGS },
+    choices: { group: "Filling", choices: SANDWICH_FILLINGS },
   },
   {
     name: "Wrap",
     description: "Generously filled and cut to share. Choose your own or go assorted.",
     category: "Sandwiches & Wraps",
     mode: "per_head", priceCents: 1250, serves: 1, leadTimeDays: 1, minQuantity: 1,
-    options: { group: "Filling", choices: SANDWICH_FILLINGS },
+    choices: { group: "Filling", choices: SANDWICH_FILLINGS },
   },
 
   // --- Hot platters. Menu states a minimum of 6 per item. ---
@@ -80,7 +80,7 @@ const PACKAGES: PackageSeed[] = [
     name: "Chicken Slider",
     category: "Hot Platters",
     mode: "per_head", priceCents: 700, serves: 1, leadTimeDays: 1, minQuantity: 6,
-    options: {
+    choices: {
       group: "Style",
       choices: ["Mad Chicken", "Buffalo Chicken"],
     },
@@ -89,7 +89,7 @@ const PACKAGES: PackageSeed[] = [
     name: "Angus Slider",
     category: "Hot Platters",
     mode: "per_head", priceCents: 700, serves: 1, leadTimeDays: 1, minQuantity: 6,
-    options: { group: "Style", choices: ["Simple Angus", "OZ Angus"] },
+    choices: { group: "Style", choices: ["Simple Angus", "OZ Angus"] },
   },
 
   // --- Hot Feast Builder. Each component is priced on its own, so each is a
@@ -105,7 +105,7 @@ const PACKAGES: PackageSeed[] = [
     description: "Flame grilled chicken skewers.",
     category: "Hot Feast — Protein",
     mode: "per_kg", priceCents: 4000, serves: 6, leadTimeDays: 1, minQuantity: 1,
-    options: { group: "Marinade", choices: ["Satay", "Tandoori", "Lemon Pepper"] },
+    choices: { group: "Marinade", choices: ["Satay", "Tandoori", "Lemon Pepper"] },
   },
   { name: "Creamy Beef Lasagna (Small)", description: "Homemade. Serves 6 to 8.", category: "Hot Feast — Protein", mode: "platter", priceCents: 10_000, serves: 7, leadTimeDays: 2, minQuantity: 1 },
   { name: "Creamy Beef Lasagna (Large)", description: "Homemade. Serves 12 to 14.", category: "Hot Feast — Protein", mode: "platter", priceCents: 18_000, serves: 13, leadTimeDays: 2, minQuantity: 1 },
@@ -187,12 +187,12 @@ async function main() {
       })
       .returning();
 
-    if (seed.options) {
-      await db.insert(t.packageOptions).values(
-        seed.options.choices.map((name, i) => ({
+    if (seed.choices) {
+      await db.insert(t.packageChoices).values(
+        seed.choices.choices.map((name, i) => ({
           cafeId: cafe.id,
           packageId: pkg.id,
-          groupName: seed.options!.group,
+          groupName: seed.choices!.group,
           name,
           sortOrder: i,
         })),

@@ -1,5 +1,5 @@
 {
-  "id": "09662cb8-6574-46f8-ba86-e42cb216a33b",
+  "id": "2da4b937-13ce-457a-b606-3083167e9ddb",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -604,6 +604,12 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
+        },
+        "choice_snapshot": {
+          "name": "choice_snapshot",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "unit_price_cents": {
           "name": "unit_price_cents",
@@ -1937,6 +1943,120 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.package_choices": {
+      "name": "package_choices",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "cafe_id": {
+          "name": "cafe_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "package_id": {
+          "name": "package_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "group_name": {
+          "name": "group_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "price_delta_cents": {
+          "name": "price_delta_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "package_choices_package_idx": {
+          "name": "package_choices_package_idx",
+          "columns": [
+            {
+              "expression": "package_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sort_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "package_choices_cafe_id_cafes_id_fk": {
+          "name": "package_choices_cafe_id_cafes_id_fk",
+          "tableFrom": "package_choices",
+          "tableTo": "cafes",
+          "columnsFrom": [
+            "cafe_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "package_choices_package_id_packages_id_fk": {
+          "name": "package_choices_package_id_packages_id_fk",
+          "tableFrom": "package_choices",
+          "tableTo": "packages",
+          "columnsFrom": [
+            "package_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.packages": {
       "name": "packages",
       "schema": "",
@@ -1985,12 +2105,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "serves": {
-          "name": "serves",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "lead_time_days": {
           "name": "lead_time_days",
           "type": "integer",
@@ -2004,6 +2118,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": 1
+        },
+        "serves": {
+          "name": "serves",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         },
         "allergens": {
           "name": "allergens",
@@ -2403,6 +2523,12 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
+        },
+        "choice_snapshot": {
+          "name": "choice_snapshot",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "unit_price_cents": {
           "name": "unit_price_cents",
@@ -3340,7 +3466,8 @@
       "schema": "public",
       "values": [
         "per_head",
-        "platter"
+        "platter",
+        "per_kg"
       ]
     },
     "public.quote_status": {

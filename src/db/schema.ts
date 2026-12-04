@@ -303,8 +303,8 @@ export const packages = pgTable(
  * skewer, which bourek. One Package, one group of choices, which is all the
  * menu needs today.
  */
-export const packageOptions = pgTable(
-  "package_options",
+export const packageChoices = pgTable(
+  "package_choices",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     cafeId: uuid("cafe_id")
@@ -323,7 +323,7 @@ export const packageOptions = pgTable(
     active: boolean("active").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
   },
-  (t) => [index("package_options_package_idx").on(t.packageId, t.sortOrder)],
+  (t) => [index("package_choices_package_idx").on(t.packageId, t.sortOrder)],
 );
 
 // ---------------------------------------------------------------------------
@@ -502,7 +502,7 @@ export const cateringOrderItems = pgTable(
     nameSnapshot: text("name_snapshot").notNull(),
     modeSnapshot: pricingMode("mode_snapshot").notNull(),
     /** Which choice was made, e.g. "Falafel". Snapshotted like the price. */
-    optionSnapshot: text("option_snapshot"),
+    choiceSnapshot: text("choice_snapshot"),
     unitPriceCents: integer("unit_price_cents").notNull(),
     quantity: integer("quantity").notNull().default(1),
     serves: integer("serves").notNull().default(1),
@@ -655,7 +655,7 @@ export const quoteItems = pgTable(
     nameSnapshot: text("name_snapshot").notNull(),
     modeSnapshot: pricingMode("mode_snapshot").notNull(),
     /** Which choice was made, e.g. "Falafel". Snapshotted like the price. */
-    optionSnapshot: text("option_snapshot"),
+    choiceSnapshot: text("choice_snapshot"),
     unitPriceCents: integer("unit_price_cents").notNull(),
     quantity: integer("quantity").notNull().default(1),
     serves: integer("serves").notNull().default(1),

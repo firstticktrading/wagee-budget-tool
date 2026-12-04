@@ -76,6 +76,11 @@ _Avoid_: estimate, proposal, pricing, offer
 A priced catering item, sold either per head or as a platter serving a stated number.
 _Avoid_: product, item, SKU, menu item
 
+**Choice**:
+One of a set of alternatives an Orderer picks between within a Package, such as a
+filling or a bread. A Choice may cost more or less than the Package's own price.
+_Avoid_: option, variant, modifier, add-on, extra
+
 **Lead Time**:
 The notice a Package needs before it can be produced. A Catering Order inherits the
 longest Lead Time of the Packages in it.

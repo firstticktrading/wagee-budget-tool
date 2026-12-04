@@ -5,15 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1796377245398,
-      "tag": "0000_aberrant_oracle",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1796378418445,
-      "tag": "0001_giant_prima",
+      "when": 1796381208519,
+      "tag": "0000_massive_sphinx",
       "breakpoints": true
     }
   ]

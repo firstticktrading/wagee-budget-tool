@@ -5,7 +5,22 @@ import { DEFAULT_GST_BASIS_POINTS, gstContainedIn } from "./money";
  * list, so the two cannot drift apart.
  */
 export const PRICING_MODES = ["per_head", "platter", "per_kg"] as const;
+
 export type PricingMode = (typeof PRICING_MODES)[number];
+
+/**
+ * How each pricing mode is described to a person.
+ *
+ * This lives beside PRICING_MODES rather than in the form that renders it: a
+ * value exported from a "use client" module reaches a Server Component as a
+ * client reference, not as the object, so the labels came out blank on the
+ * menu list.
+ */
+export const MODE_LABELS: Record<PricingMode, string> = {
+  per_head: "Per person",
+  platter: "Per platter",
+  per_kg: "Per kilo",
+};
 
 export const FULFILMENT_METHODS = ["pickup", "delivery"] as const;
 export type FulfilmentMethod = (typeof FULFILMENT_METHODS)[number];

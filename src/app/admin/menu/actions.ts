@@ -5,8 +5,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { packageOptions, packages } from "@/db/schema";
+import { packageChoices, packages } from "@/db/schema";
 import { parseDollarsToCents } from "@/domain/money";
+import { parseChoiceLines } from "@/domain/choices";
 import { PRICING_MODES } from "@/domain/pricing";
 import { getCurrentCafe } from "@/lib/cafe";
 
@@ -33,8 +34,8 @@ const PackageForm = z.object({
   minQuantity: z.coerce.number().int().min(1).max(1_000),
   sortOrder: z.coerce.number().int().min(0).max(10_000),
   active: z.string().nullable().transform((v) => v === "on"),
-  optionGroup: z.string().trim(),
-  optionChoices: z.string(),
+  choiceGroup: z.string().trim(),
+  choiceLines: z.string(),
 });
 
 export type FormState = { error: string | null };
@@ -51,8 +52,8 @@ function read(formData: FormData) {
     minQuantity: formData.get("minQuantity") ?? "1",
     sortOrder: formData.get("sortOrder") ?? "0",
     active: formData.get("active"),
-    optionGroup: formData.get("optionGroup") ?? "",
-    optionChoices: formData.get("optionChoices") ?? "",
+    choiceGroup: formData.get("choiceGroup") ?? "",
+    choiceLines: formData.get("choiceLines") ?? "",
   });
 }
 
@@ -62,7 +63,7 @@ function firstError(error: z.ZodError): string {
 
 /**
  * Options are replaced wholesale on save. That is safe because order and quote
- * lines snapshot the chosen option's name, so removing one here cannot rewrite
+ * lines snapshot the chosen choice's name, so removing one here cannot rewrite
  * what somebody already ordered.
  */
 async function writeOptions(
@@ -72,21 +73,19 @@ async function writeOptions(
   choicesText: string,
 ) {
   const db = getDb();
-  await db.delete(packageOptions).where(eq(packageOptions.packageId, packageId));
+  await db.delete(packageChoices).where(eq(packageChoices.packageId, packageId));
 
-  const choices = choicesText
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
+  const choices = parseChoiceLines(choicesText);
 
   if (!groupName || choices.length === 0) return;
 
-  await db.insert(packageOptions).values(
-    choices.map((name, index) => ({
+  await db.insert(packageChoices).values(
+    choices.map((choice, index) => ({
       cafeId,
       packageId,
       groupName,
-      name,
+      name: choice.name,
+      priceDeltaCents: choice.priceDeltaCents,
       sortOrder: index,
     })),
   );
@@ -120,7 +119,7 @@ export async function createPackage(
     })
     .returning();
 
-  await writeOptions(cafe.id, created.id, v.optionGroup, v.optionChoices);
+  await writeOptions(cafe.id, created.id, v.choiceGroup, v.choiceLines);
 
   revalidatePath("/admin/menu");
   redirect("/admin/menu");
@@ -156,7 +155,7 @@ export async function updatePackage(
     })
     .where(and(eq(packages.id, id), eq(packages.cafeId, cafe.id)));
 
-  await writeOptions(cafe.id, id, v.optionGroup, v.optionChoices);
+  await writeOptions(cafe.id, id, v.choiceGroup, v.choiceLines);
 
   revalidatePath("/admin/menu");
   redirect("/admin/menu");
