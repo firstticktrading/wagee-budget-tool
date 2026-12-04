@@ -1,0 +1,78 @@
+# Catering Ordering
+
+The language of the cafe's own catering ordering system: businesses in the local
+trade area ordering food ahead of time, produced to a daily run sheet. Deliberately
+separate from the cafe's counter and retail online ordering.
+
+## Language
+
+### Customers
+
+**Account**:
+A business that orders catering and is billed for it.
+_Avoid_: customer, client, company, organisation
+
+**Orderer**:
+A person who places a Catering Order on behalf of an Account.
+_Avoid_: user, customer, contact, buyer
+
+**Authorised Orderer**:
+An Orderer the Account has approved to order on its behalf.
+_Avoid_: whitelisted user, permitted user, member
+
+**Invoiced Account**:
+An Account approved by the cafe to be billed on terms rather than pay at checkout.
+_Avoid_: credit account, on-account customer, trade account
+
+### Orders
+
+**Catering Order**:
+A committed order for food produced ahead of time against a nominated Slot.
+_Avoid_: order, booking, function, job, event
+
+**Counter Order**:
+Food bought at the cafe or through the cafe's existing retail online ordering.
+_Avoid_: retail order, normal order, walk-in
+
+**Favourite Order**:
+A named, saved set of Packages an Orderer reuses for a recurring occasion.
+_Avoid_: template, preset, saved cart, standing order
+
+**Enquiry**:
+A request for catering the menu cannot express, needing a human reply.
+_Avoid_: quote request, lead, custom order
+
+### Menu
+
+**Package**:
+A priced catering item, sold either per head or as a platter serving a stated number.
+_Avoid_: product, item, SKU, menu item
+
+**Lead Time**:
+The notice a Package needs before it can be produced. A Catering Order inherits the
+longest Lead Time of the Packages in it.
+_Avoid_: prep time, notice period, turnaround
+
+### Production
+
+**Slot**:
+A one-hour window in which Catering Orders are collected or delivered.
+_Avoid_: time slot, window, booking time, service time
+
+**Cutoff**:
+The moment after which a Slot can no longer be ordered into.
+_Avoid_: deadline, close time, order-by time
+
+**Capacity**:
+How much a single Slot can hold before it is closed to further Catering Orders.
+_Avoid_: limit, quota, max orders
+
+**Run Sheet**:
+The kitchen's view of one day's Catering Orders, grouped by Slot.
+_Avoid_: prep sheet, docket, production list, kitchen sheet
+
+### Market
+
+**Trade Area**:
+The suburbs around the cafe it intends to serve and win.
+_Avoid_: catchment, delivery zone, radius, territory
