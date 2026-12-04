@@ -14,6 +14,9 @@ Stripe Connect or per-cafe billing until a second cafe has agreed to pay.
 ## Consequences
 
 - Adding cafe #2 is a feature, not a rewrite.
-- Payments use a single Stripe account. Taking payments on behalf of other cafes
-  requires Stripe Connect, which is a substantial separate piece of work and would
-  make us a platform taking a margin on top of card fees.
+- Payments use a single Stripe account. When cafe #2 arrives, each cafe brings its
+  own Stripe account and we store its keys, so money goes straight to that cafe. We
+  avoid Stripe Connect, which only pays off at many cafes or if we want a cut of each
+  transaction, and which would make us a platform charging on top of card fees.
+- Storing another business's Stripe keys is a security responsibility: they must be
+  encrypted at rest and never logged.
