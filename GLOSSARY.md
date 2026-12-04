@@ -68,8 +68,13 @@ How much a single Slot can hold before it is closed to further Catering Orders.
 _Avoid_: limit, quota, max orders
 
 **Run Sheet**:
-The kitchen's view of one day's Catering Orders, grouped by Slot.
-_Avoid_: prep sheet, docket, production list, kitchen sheet
+The kitchen's view of one day's Catering Orders, grouped by Slot, showing both the
+totals to cook and how those totals split across orders.
+_Avoid_: prep sheet, production list, kitchen sheet
+
+**Docket**:
+The printed ticket for a single Catering Order that travels with the food.
+_Avoid_: packing slip, label, order slip, ticket
 
 ### Market
 
