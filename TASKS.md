@@ -1,0 +1,318 @@
+# Work remaining
+
+Each task below is written to be picked up cold, as a GitHub issue, by someone
+who has not seen the conversation that produced this project.
+
+**Every task starts the same way:** read `GLOSSARY.md` for the language, read
+`AGENTS.md` for the house rules, and read any ADR named in the task. Use the
+glossary's words in code, tables and UI copy. If you introduce a concept that
+is not in the glossary, add it there in the same commit.
+
+**Already done, do not redo:** the database schema (`src/db/schema.ts`, 21
+tables), the pricing, lead-time, slot-availability and Choice-line rules
+(`src/domain/*.ts`, 69 tests), the real menu seed (`src/db/seed.ts`), and the
+whole menu editor — server actions and screens (`src/app/admin/menu/`).
+
+**Two traps already paid for.** Next 16 runs with `cacheComponents` on: a page
+that reads the database needs `await connection()` inside a component under its
+own `<Suspense>`, and `export const dynamic` is rejected outright. And a value
+exported from a `"use client"` module reaches a Server Component as a client
+reference, not as the value — shared constants belong in `src/domain/`.
+
+**One migration, not many.** `drizzle/` holds a single baseline. Nothing is
+deployed yet, so it was squashed after a rename; generate the next one normally.
+
+**Local setup:** `npm install`, copy `.env.example` to `.env`, point
+`DATABASE_URL` at a Postgres, then `npm run db:migrate && npm run db:seed`.
+Checks: `npm run typecheck`, `npm test`, `npm run build`.
+
+## Order of play
+
+```
+T1 Auth ──┬── T2 Menu editor ── T3 Slots editor
+          ├── T9 Accounts ──┬── T10 Account charges
+          │                 └── T12 Invoicing
+          └── T11 Printing
+
+T4 Menu & cart ── T5 Checkout ──┬── T6 Stripe
+                                └── T7 Email ── T8 Quotes
+
+T13 Promo codes, T14 Favourites — after T5 and T9
+```
+
+T1 blocks the admin and account work. T4 and T5 can run at the same time as T1
+by someone else, because the shop needs no login. Nothing else should start
+until its parent is merged.
+
+---
+
+## T1 — Magic-link sign in
+
+**Why:** every admin screen and every corporate account needs to know who is
+asking. Office managers will not keep passwords; a link in an email is the
+lowest-friction thing that is still safe.
+
+**Do:** email-link authentication with sessions, covering two kinds of person —
+`staff_users` (the cafe) and `orderers` (an Account's people). An Orderer may
+only ever see their own Account's data.
+
+Settle whether Auth.js v5 works against Next 16 before committing to it. If it
+fights, a hand-rolled signed-token flow over the existing tables is acceptable:
+single-use tokens, short expiry, httpOnly cookies, rotation on sign-in.
+
+**Done when:** a staff member can reach `/admin` and nobody else can; an
+Orderer can sign in and see only their Account; sessions survive a restart;
+there is a test for token expiry and for single use.
+
+---
+
+## T2 — Menu editor screens — DONE
+
+Built and verified against a real database. The list, create and edit screens
+live under `/admin/menu`. A Choice line may carry a signed surcharge
+(`Gluten free +2.50`), parsed by `src/domain/choices.ts`. Do not rebuild this;
+it still needs T1's sign-in in front of it.
+
+**Why:** "I can't edit the menu the way I want" is the single best reason this
+project exists. The owner curates the menu, not a developer.
+
+**Do:** screens under `/admin/menu` on top of the finished actions in
+`src/app/admin/menu/actions.ts` — list grouped by category, create, and edit.
+Fields: name, description, category, pricing mode, price, serves, lead time,
+minimum quantity, sort order, active, and the Choice group with one Choice per
+line.
+
+Surface which items have no `serves` recorded. That gap is known and real: slot
+capacity is counted in servings, so an item with no serves silently counts as
+feeding nobody. Make it easy to fill in.
+
+**Done when:** every seeded item can be edited from a phone, prices round-trip
+exactly through `parseDollarsToCents`, retiring an item hides it from the shop
+without touching past orders, and editing Choices never alters what a past order
+recorded.
+
+**Depends on:** T1.
+
+---
+
+## T3 — Slots and capacity editor
+
+**Why:** the kitchen's limit is four orders an hour today and will change.
+
+**Do:** `/admin/slots` — edit the weekly `slot_templates`, generate `slots`
+forward from them, override capacity or close a single slot, and see each day's
+booked servings against capacity. Keep cutoffs correct across daylight saving by
+using `zonedWallTimeToUtc`.
+
+**Done when:** closing a slot removes it from checkout immediately, changing a
+template affects only slots generated afterwards, and a day's view shows
+servings booked, servings left and orders left.
+
+**Depends on:** T1.
+
+---
+
+## T4 — Menu and cart
+
+**Why:** this is the page the Instagram bio link points at. Most visitors will
+be a business that has never ordered before, on a phone.
+
+**Do:** `/` lists active Packages by category with price, description and the
+Choice chooser. Adding to the cart respects `minQuantity`. The cart persists
+across a refresh, shows the running total via `priceOrder`, and shows the
+earliest date the order can be served via `earliestServiceDate` — explaining
+which item is driving it when one package forces a longer wait.
+
+Per-head, platter and per-kilo items read differently: "per person", "serves
+12-14", "per kg, feeds about 6". Do not show them identically.
+
+**Done when:** it is usable one-handed on a phone, the cart survives a refresh,
+minimums cannot be bypassed, and no price is computed anywhere but `priceOrder`.
+
+---
+
+## T5 — Checkout through to a placed order
+
+**Do:** fulfilment choice (pickup, or delivery with the free-over-$200
+threshold and the cafe's suburb list), a slot picker that calls
+`slotAvailability` and shows *why* a slot is unavailable using
+`UNAVAILABLE_MESSAGES`, optional Recipient names per item, contact details,
+notes, then create the `catering_order` and its items.
+
+Re-check capacity inside the transaction that writes the order. Two people
+filling the last slot at once must not both succeed.
+
+Lines must snapshot name, mode, Choice and unit price. Order lead time is the
+longest in the cart.
+
+**Done when:** a complete order exists in the database with correct totals, GST
+and total servings; the confirmation page shows a reference; and a concurrency
+test proves a slot cannot be oversold.
+
+**Depends on:** T4.
+
+---
+
+## T6 — Card payment with Stripe
+
+**Why:** going direct means paying the card fee and no platform margin on top.
+
+**Do:** Stripe Checkout for card orders, with the webhook moving
+`payment_status` to paid and confirming the order. Invoiced Accounts skip
+payment entirely — that is the margin advantage and must not be bypassed by a
+customer choosing it for themselves. Only an approved `invoicing_enabled`
+Account may select invoice.
+
+Handle: webhook before redirect, duplicate webhooks, and abandoned checkouts
+leaving no half-order holding capacity.
+
+**Done when:** a test-mode payment confirms an order end to end, replaying a
+webhook changes nothing, and an unapproved customer cannot choose invoice.
+
+**Depends on:** T5.
+
+---
+
+## T7 — Transactional email
+
+**Do:** Resend for order confirmation to the customer, new-order alert to the
+cafe, and the quote email in T8. Plain, legible HTML with a text fallback. All
+copy in the glossary's language.
+
+**Done when:** emails send in development against a verified sender, and a
+failure to send never loses an order that was already paid for.
+
+**Depends on:** T5.
+
+---
+
+## T8 — Enquiries and quoting
+
+**Why:** a quote is the first impression a prospective account gets. Fast and
+itemised wins the account; slow loses it to whoever replied first.
+
+**Do:** a public enquiry form; `/admin/enquiries` to triage; a quote builder
+that works by picking Packages off the menu rather than retyping, with
+free-text lines for what the menu does not cover; duplicating a previous quote;
+an emailed accept link that needs no login, using the `quotes.token`; and
+acceptance converting the quote into a `catering_order` without re-keying.
+
+Quotes expire after `cafes.quote_valid_days`. Show remaining slot capacity
+while quoting, and honour `reserve_capacity` when it is ticked, but never hold
+capacity automatically — a speculative quote must not block a real order.
+
+**Done when:** an enquiry becomes a quote becomes an order with nothing typed
+twice, an expired quote cannot be accepted, and accepting a quote whose slot
+has since filled fails gracefully rather than overselling.
+
+**Depends on:** T7.
+
+---
+
+## T9 — Corporate accounts
+
+**Why:** the Account is the product. Catering, staff charging and quoting all
+hang off it.
+
+**Do:** a business applies for an account; the cafe approves it and grants
+`invoicing_enabled` with terms; an Account admin authorises their own staff as
+Orderers, each with an optional Spend Limit; and the Account sees its own
+orders, charges and receipts in a live view rather than waiting for the invoice.
+
+Read ADR 0004. Only the cafe grants invoicing. Only an Account admin authorises
+that Account's people.
+
+**Done when:** an unapproved account cannot order on invoice, an Orderer cannot
+see another Account's data, and an over-limit attempt is refused or flagged
+rather than silently allowed.
+
+**Depends on:** T1.
+
+---
+
+## T10 — Account charges from captured receipts
+
+**Why:** replaces the phone call where an office rings to vouch for staff, and
+defends counter trade that personal spending cuts are eroding.
+
+**Do:** a staff screen to pick an Account and Orderer, type the total, attach a
+photo of the printed receipt, and record the charge. Over a Spend Limit it
+warns and requires an explicit override with a note. An end-of-day list shows
+the day's charges for checking against the till.
+
+**The amount is always typed by a person, never read off the image.** Thermal
+receipts OCR badly and a misread becomes a wrong invoice. Read ADR 0004.
+
+**Done when:** a charge takes under fifteen seconds at the counter, every
+charge has a receipt image, and the day's list totals correctly.
+
+**Depends on:** T9.
+
+---
+
+## T11 — Printing: run sheet, dockets, labels
+
+**Why:** handwriting names on boxes is what caps the kitchen's throughput, not
+cooking.
+
+**Do:** three printables, all laid out to an explicit page size, printed from
+the browser or downloaded as PDF. Read ADR 0003 — there is deliberately no
+printer integration.
+
+- **Run sheet**, one day grouped by Slot, showing both totals to cook and the
+  per-order split, allergens in bold.
+- **Docket**, one per order, for the box.
+- **Labels**, one per item, carrying the Recipient's name and dietary note,
+  laid out to Avery 21-per-sheet so they go through an ordinary printer.
+
+**Done when:** all three print correctly on A4 without clipping, labels line up
+on real Avery stock, and a 40-item order labels in under a minute.
+
+**Depends on:** T1.
+
+---
+
+## T12 — Invoicing
+
+**Do:** generate a monthly invoice per Account drawing lines from both
+`catering_orders` and `account_charges`; a tax invoice PDF; and a CSV export for
+QuickBooks. The sync is deliberately manual — read the README.
+
+**Done when:** an invoice totals its lines exactly, GST is the component
+contained in the total rather than added, every line links back to its order or
+receipt, and re-generating never double-bills.
+
+**Depends on:** T9.
+
+---
+
+## T13 — Promo codes
+
+**Why:** the outreach offer is 25% off a first catering order, and codes are
+how the factory visits get told apart from the emails.
+
+**Do:** apply a code at checkout through `discountFor`; enforce
+`single_use_per_account` via `promo_redemptions`; respect minimum spend, expiry
+and redemption caps; and report redemptions per campaign.
+
+A code must never buy its way to free delivery — `priceOrder` already tests the
+threshold against the discounted subtotal. Keep it that way.
+
+**Depends on:** T5, T9.
+
+---
+
+## T14 — Favourite Orders and Rosters
+
+**Why:** the same twenty staff order the same thing every week. Typing twenty
+names weekly is friction, and removing friction is the entire point.
+
+**Do:** save a cart as a named Favourite Order ("Monday toolbox meeting"),
+reorder from history, and keep an Account's Roster of Recipients so names are
+chosen rather than retyped, with absentees unticked.
+
+**Note:** the shop stays menu-first for now, because most visitors are meeting
+the cafe for the first time. Favourites become the front door later, once
+accounts have history worth repeating.
+
+**Depends on:** T5, T9.
