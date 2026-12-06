@@ -102,7 +102,14 @@ recorded.
 
 ---
 
-## T3 — Slots and capacity editor
+## T3 — Slots and capacity editor — DONE
+
+Built at `/admin/slots`. Rules in `src/domain/slot-templates.ts`, database side
+in `src/lib/slots/core.ts`. Generating skips any Slot that already exists for
+that date and start time (`slots_unique`), which is what keeps template edits
+from reaching existing Slots and keeps hand-made changes safe. A closed Slot
+still shows in checkout as "Not available", using the existing
+`UNAVAILABLE_MESSAGES`, and `placeCateringOrder` refuses it under the Slot lock.
 
 **Why:** the kitchen's limit is four orders an hour today and will change.
 

@@ -114,6 +114,12 @@ _Avoid_: prep time, notice period, turnaround
 A one-hour window in which Catering Orders are collected or delivered.
 _Avoid_: time slot, window, booking time, service time
 
+**Slot Template**:
+One hour of the cafe's weekly pattern (a weekday, a start and end time, its
+Capacity and Cutoff) that Slots are generated from. Changing a Slot Template
+never changes a Slot already generated from it.
+_Avoid_: schedule, recurring slot, opening hours
+
 **Cutoff**:
 The moment after which a Slot can no longer be ordered into.
 _Avoid_: deadline, close time, order-by time
