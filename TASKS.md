@@ -102,7 +102,14 @@ recorded.
 
 ---
 
-## T3 — Slots and capacity editor
+## T3 — Slots and capacity editor — DONE
+
+Built at `/admin/slots`. Rules in `src/domain/slot-templates.ts`, database side
+in `src/lib/slots/core.ts`. Generating skips any Slot that already exists for
+that date and start time (`slots_unique`), which is what keeps template edits
+from reaching existing Slots and keeps hand-made changes safe. A closed Slot
+still shows in checkout as "Not available", using the existing
+`UNAVAILABLE_MESSAGES`, and `placeCateringOrder` refuses it under the Slot lock.
 
 **Why:** the kitchen's limit is four orders an hour today and will change.
 
@@ -190,18 +197,28 @@ leaving no half-order holding capacity.
 **Done when:** a test-mode payment confirms an order end to end, replaying a
 webhook changes nothing, and an unapproved customer cannot choose invoice.
 
-**Refunds are half built (T15, issue 35).** `refundOrder()` in
-`src/lib/orders/core.ts` does the locking, the limits, `refunded_cents`,
-`payment_status` and the Order Event. It takes a `CardRefunder`: write the Stripe
-one (`stripe.refunds.create` with the idempotency key it is given), add a refund
-action beside `cancelOrderAction`, and a form on `/admin/orders/[id]` where the
-page now says "refund it in Stripe".
+**Refunds (T15 follow-up) are built.** Staff refund all or part of a card-paid
+order on `/admin/orders/[id]`: `refundOrder()` in `src/lib/orders/core.ts` with
+`stripeRefunder()` from `src/lib/payments/stripe-gateway.ts`. Not handled yet:
+a refund made directly in the Stripe dashboard does not reach the app (there is
+no `charge.refunded` webhook), so refund from the orders page.
 
 **Depends on:** T5.
 
 ---
 
-## T7 — Transactional email
+## T7 — Transactional email — DONE (quote email waits for T8)
+
+When a card payment lands, the webhook and the customer's return to
+`/orders/[id]` both call `sendOrderEmails()` (`src/lib/orders/emails.ts`): the
+Order Confirmation to the customer, the New Order Alert to the cafe's email from
+`/admin/settings`. Each email is stamped on the order before sending
+(`confirmation_emailed_at`, `cafe_alert_emailed_at`), so it goes once however
+many times Stripe retries; a failed send clears the stamp so the next call
+retries it, and never touches the order. The copy is `src/domain/order-emails.ts`.
+Sending goes through `getMailer()` in `src/lib/email.ts`; without
+`RESEND_API_KEY`, outside production, emails print to the server log. T8 should
+add its quote email the same way.
 
 **Do:** Resend for order confirmation to the customer, new-order alert to the
 cafe, and the quote email in T8. Plain, legible HTML with a text fallback. All

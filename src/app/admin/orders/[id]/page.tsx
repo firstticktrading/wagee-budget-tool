@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { formatServiceDate, formatSlotTime, quantityLabel } from "@/domain/menu-copy";
-import { formatCents } from "@/domain/money";
+import { centsToDollarInput, formatCents } from "@/domain/money";
 import {
   PAYMENT_STATUS_LABELS,
   awaitingPayment,
@@ -15,7 +15,7 @@ import {
 } from "@/domain/orders";
 import { requireStaff } from "@/lib/auth/session";
 import { getOrder } from "@/lib/orders/core";
-import { CancelForm, MoveButtons } from "./controls";
+import { CancelForm, MoveButtons, RefundForm } from "./controls";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -165,9 +165,21 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
             {order.paymentMethod === "invoice"
               ? "Invoiced orders aren't refunded. A cancelled order stays off the invoice."
               : refundable > 0
-                ? `${formatCents(refundable)} can be refunded. Card refunds arrive here with card payments; until then, refund it in Stripe.`
-                : "Nothing has been taken by card, so there is nothing to refund."}
+                ? order.status === "cancelled"
+                  ? `This order is cancelled but ${formatCents(refundable)} was paid by card. Refund it below.`
+                  : `${formatCents(refundable)} can be refunded.`
+                : order.refundedCents > 0
+                  ? "Everything paid by card has been refunded."
+                  : "Nothing has been taken by card, so there is nothing to refund."}
           </p>
+          {refundable > 0 && (
+            <RefundForm
+              orderId={order.id}
+              requestId={crypto.randomUUID()}
+              refundable={centsToDollarInput(refundable)}
+              refundableLabel={formatCents(refundable)}
+            />
+          )}
         </div>
       </section>
 

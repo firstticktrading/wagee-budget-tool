@@ -222,15 +222,15 @@ describe("refundOrder (the hook for card payments)", () => {
 
   it("refunds part, then the rest, and only then marks it refunded", async () => {
     const orderId = await paidOrder();
-    expect(await refundOrder(db, staff, orderId, 5_000, fakeStripe, NOW)).toEqual({
+    expect(await refundOrder(db, staff, orderId, 5_000, fakeStripe, crypto.randomUUID(), NOW)).toEqual({
       ok: true,
       refundReference: "re_1",
     });
     let order = (await getOrder(db, cafeId, orderId))!.order;
     expect(order).toMatchObject({ paymentStatus: "paid", refundedCents: 5_000 });
 
-    expect(await refundOrder(db, staff, orderId, 13_001, fakeStripe, NOW)).toMatchObject({ ok: false });
-    expect((await refundOrder(db, staff, orderId, 13_000, fakeStripe, NOW)).ok).toBe(true);
+    expect(await refundOrder(db, staff, orderId, 13_001, fakeStripe, crypto.randomUUID(), NOW)).toMatchObject({ ok: false });
+    expect((await refundOrder(db, staff, orderId, 13_000, fakeStripe, crypto.randomUUID(), NOW)).ok).toBe(true);
     const found = (await getOrder(db, cafeId, orderId))!;
     order = found.order;
     expect(order).toMatchObject({ paymentStatus: "refunded", refundedCents: 18_000 });
@@ -241,10 +241,29 @@ describe("refundOrder (the hook for card payments)", () => {
     expect(calls.at(-1)).toMatchObject({ paymentIntentId: "pi_test", amountCents: 13_000 });
   });
 
+  it("records a repeated request once, and asks the provider with the same key", async () => {
+    const orderId = await paidOrder();
+    const byKey = new Map<string, string>();
+    const idempotent: CardRefunder = async (input) => {
+      if (!byKey.has(input.idempotencyKey)) byKey.set(input.idempotencyKey, `re_${byKey.size + 1}`);
+      return { ok: true, refundReference: byKey.get(input.idempotencyKey)! };
+    };
+    const press = crypto.randomUUID();
+    const [a, b] = [
+      await refundOrder(db, staff, orderId, 4_000, idempotent, press, NOW),
+      await refundOrder(db, staff, orderId, 4_000, idempotent, press, NOW),
+    ];
+    expect(a).toEqual(b);
+    expect(byKey.size).toBe(1);
+    const found = (await getOrder(db, cafeId, orderId))!;
+    expect(found.order.refundedCents).toBe(4_000);
+    expect(found.events).toHaveLength(1);
+  });
+
   it("records nothing when the provider refuses", async () => {
     const orderId = await paidOrder();
     const refuses: CardRefunder = async () => ({ ok: false, error: "Card declined the refund" });
-    expect(await refundOrder(db, staff, orderId, 1_000, refuses, NOW)).toEqual({
+    expect(await refundOrder(db, staff, orderId, 1_000, refuses, crypto.randomUUID(), NOW)).toEqual({
       ok: false,
       error: "Card declined the refund",
     });
@@ -255,11 +274,11 @@ describe("refundOrder (the hook for card payments)", () => {
 
   it("refuses an unpaid or invoiced order", async () => {
     const { orderId } = await place();
-    expect(await refundOrder(db, staff, orderId, 1_000, fakeStripe, NOW)).toMatchObject({ ok: false });
+    expect(await refundOrder(db, staff, orderId, 1_000, fakeStripe, crypto.randomUUID(), NOW)).toMatchObject({ ok: false });
     await db
       .update(s.cateringOrders)
       .set({ paymentMethod: "invoice", paymentStatus: "paid" })
       .where(eq(s.cateringOrders.id, orderId));
-    expect(await refundOrder(db, staff, orderId, 1_000, fakeStripe, NOW)).toMatchObject({ ok: false });
+    expect(await refundOrder(db, staff, orderId, 1_000, fakeStripe, crypto.randomUUID(), NOW)).toMatchObject({ ok: false });
   });
 });

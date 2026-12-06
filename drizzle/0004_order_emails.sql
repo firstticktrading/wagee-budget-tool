@@ -1,0 +1,2 @@
+ALTER TABLE "catering_orders" ADD COLUMN "confirmation_emailed_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "catering_orders" ADD COLUMN "cafe_alert_emailed_at" timestamp with time zone;

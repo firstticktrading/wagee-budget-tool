@@ -68,7 +68,9 @@ You are now in `/admin`.
 **How safe is this?** The menu and checkout are public, like the real site
 will be. The admin is not: without the code, the sign-in page shows the
 usual "a link is on its way" and nothing else. The one risk is someone
-guessing the code, which is why it should be long. Treat it like a password,
+guessing the code, which is why it should be long. Guessing is slow anyway:
+each email gets at most 5 sign-in tries every 15 minutes, right or wrong. If
+you mistype it five times, wait 15 minutes and try again. Treat it like a password,
 and remove `TEST_SITE_CODE` before the real launch.
 
 ### 6. Optional: let test card payments through

@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { moveLabel, statusLabel, type CateringOrderStatus, STATUS_FLOW } from "@/domain/orders";
 import type { FulfilmentMethod } from "@/domain/pricing";
-import { cancelOrderAction, moveOrderAction, type OrderActionState } from "../actions";
+import { cancelOrderAction, moveOrderAction, refundOrderAction, type OrderActionState } from "../actions";
 
 const initial: OrderActionState = { error: null, saved: false };
 
@@ -87,6 +87,66 @@ export function CancelForm({ orderId }: { orderId: string }) {
             {pending ? "Cancelling…" : "Cancel order"}
           </button>
           {state.error && <p className="text-sm text-red-700">{state.error}</p>}
+        </div>
+      </form>
+    </details>
+  );
+}
+
+type RefundState = OrderActionState & { requestId: string };
+
+export function RefundForm({
+  orderId,
+  requestId,
+  refundable,
+  refundableLabel,
+}: {
+  orderId: string;
+  /** Fresh each time the page is drawn, so one press refunds once. */
+  requestId: string;
+  /** What can still go back, as an editable dollar amount like "180.00". */
+  refundable: string;
+  refundableLabel: string;
+}) {
+  // Each finished attempt gets a new request id, so a refused refund can be
+  // tried again, while a double-click within one attempt still refunds once.
+  const [state, action, pending] = useActionState(
+    async (prev: RefundState, formData: FormData): Promise<RefundState> => ({
+      ...(await refundOrderAction(prev, formData)),
+      requestId: crypto.randomUUID(),
+    }),
+    { ...initial, requestId },
+  );
+  return (
+    <details className="rounded-xl border border-neutral-200 p-3">
+      <summary className="cursor-pointer text-sm font-medium">Refund by card</summary>
+      <form action={action} className="mt-3 space-y-2">
+        <input type="hidden" name="orderId" value={orderId} />
+        <input type="hidden" name="requestId" value={state.requestId} />
+        <label className="block space-y-1 text-sm">
+          <span className="block">Amount ($). Up to {refundableLabel} can go back.</span>
+          <input
+            name="amount"
+            inputMode="decimal"
+            required
+            defaultValue={refundable}
+            className="w-40 rounded-md border border-neutral-300 px-3 py-2 text-base"
+          />
+        </label>
+        <p className="text-sm text-neutral-600">
+          The money goes back to the customer&rsquo;s card through Stripe, usually within 5 to 10 days.
+          This can&rsquo;t be undone.
+        </p>
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={pending}
+            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+          >
+            {pending ? "Refunding…" : "Refund"}
+          </button>
+          {state.error && <p className="text-sm text-red-700">{state.error}</p>}
+          {state.saved && !state.error && <p className="text-sm text-green-700">Refunded</p>}
         </div>
       </form>
     </details>

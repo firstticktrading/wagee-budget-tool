@@ -1,4 +1,6 @@
 import { getDb } from "@/db";
+import { getMailer } from "@/lib/email";
+import { sendOrderEmails } from "@/lib/orders/emails";
 import { handleCheckoutEvent } from "@/lib/payments/core";
 import { getStripe, parseWebhook } from "@/lib/payments/stripe-gateway";
 
@@ -27,6 +29,16 @@ export async function POST(request: Request) {
   }
   if (!event) return new Response("Ignored", { status: 200 });
 
-  const outcome = await handleCheckoutEvent(getDb(), event);
+  const db = getDb();
+  const outcome = await handleCheckoutEvent(db, event);
+  // Paid: send the Order Confirmation and New Order Alert. Each goes once, so a
+  // replayed event sends nothing new, and a mail failure never fails the webhook.
+  if (outcome === "confirm" || outcome === "nothing:already_paid") {
+    await sendOrderEmails(db, getMailer(), { sessionId: event.session.sessionId }, appUrl());
+  }
   return Response.json({ received: true, outcome });
+}
+
+function appUrl() {
+  return process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 }
