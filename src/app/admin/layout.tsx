@@ -34,6 +34,9 @@ async function Gate({ children }: { children: ReactNode }) {
             <Link href="/admin/menu" className="hover:text-neutral-900">
               Menu
             </Link>
+            <Link href="/admin/accounts" className="hover:text-neutral-900">
+              Accounts
+            </Link>
             <span className="text-neutral-400">{staff.name}</span>
             <form action={signOut}>
               <button type="submit" className="hover:text-neutral-900">

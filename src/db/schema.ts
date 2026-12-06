@@ -1,3 +1,4 @@
+import { ACCOUNT_STATUSES, SPEND_LIMIT_PERIODS } from "../domain/accounts";
 import { FULFILMENT_METHODS, PRICING_MODES } from "../domain/pricing";
 import { sql } from "drizzle-orm";
 import {
@@ -37,19 +38,9 @@ import {
 // Enums
 // ---------------------------------------------------------------------------
 
-export const accountStatus = pgEnum("account_status", [
-  "pending",
-  "approved",
-  "suspended",
-  "rejected",
-]);
+export const accountStatus = pgEnum("account_status", ACCOUNT_STATUSES);
 
-export const spendLimitPeriod = pgEnum("spend_limit_period", [
-  "per_order",
-  "per_day",
-  "per_week",
-  "per_month",
-]);
+export const spendLimitPeriod = pgEnum("spend_limit_period", SPEND_LIMIT_PERIODS);
 
 export const staffRole = pgEnum("staff_role", ["owner", "manager", "staff"]);
 

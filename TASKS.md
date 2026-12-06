@@ -216,7 +216,16 @@ has since filled fails gracefully rather than overselling.
 
 ---
 
-## T9 — Corporate accounts
+## T9 — Corporate accounts — DONE
+
+Businesses apply at `/account/apply`; the cafe approves them and sets invoicing
+terms at `/admin/accounts`; an Account Admin manages their people and sees the
+month's orders and Account Charges at `/account`. The rules are
+`src/domain/accounts.ts` and `src/lib/accounts/core.ts`. **Checkout (T5/T6) and
+Account Charges (T10) must call `assessCharge()` before charging anything to an
+Account**: it refuses an unapproved or non-invoiced Account, an unauthorised
+Orderer, and a charge over the Spend Limit. Checkout refuses on
+`over_spend_limit`; T10 may override it with a note, per ADR 0004.
 
 **Why:** the Account is the product. Catering, staff charging and quoting all
 hang off it.
