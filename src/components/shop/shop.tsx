@@ -160,7 +160,8 @@ export function Shop({ cafe, menu }: { cafe: ShopCafe; menu: MenuPackage[] }) {
                     {drivers.length > 0 ? (
                       <p className="mt-1 text-neutral-600">
                         {drivers.map((d) => d.name).join(", ")} needs{" "}
-                        {drivers[0].leadTimeDays} days&rsquo; notice, and the whole order
+                        {drivers[0].leadTimeDays}{" "}
+                        {drivers[0].leadTimeDays === 1 ? "day’s" : "days’"} notice, and the whole order
                         waits for it.
                       </p>
                     ) : null}
@@ -236,7 +237,7 @@ function PackageCard({
           <p className="text-xs text-neutral-500">Allergens: {pkg.allergens}</p>
         ) : null}
         <p className="text-xs text-neutral-500">
-          {pkg.leadTimeDays} {pkg.leadTimeDays === 1 ? "day" : "days"}&rsquo; notice
+          {pkg.leadTimeDays} {pkg.leadTimeDays === 1 ? "day’s" : "days’"} notice
           {pkg.minQuantity > 1 ? ` · minimum ${quantityLabel(pkg.mode, pkg.minQuantity)}` : ""}
         </p>
       </div>
