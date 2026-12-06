@@ -7,15 +7,21 @@ import { getDb } from "@/db";
 import { cateringOrderItems, cateringOrders, slots } from "@/db/schema";
 import { formatServiceDate, formatSlotTime, quantityLabel } from "@/domain/menu-copy";
 import { formatCents } from "@/domain/money";
+import { ClearCart } from "@/components/checkout/clear-cart";
 import { getCurrentCafe } from "@/lib/cafe";
+import { confirmPaidOrder } from "@/lib/payments/core";
+import { getStripe, stripeGateway } from "@/lib/payments/stripe-gateway";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default function OrderPage({ params }: { params: Promise<{ id: string }> }) {
+type Params = Promise<{ id: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function OrderPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8">
       <Suspense fallback={<p className="text-sm text-neutral-500">Loading your order…</p>}>
-        <OrderConfirmation params={params} />
+        <OrderConfirmation params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
@@ -26,13 +32,18 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
  * order's id, not its Reference: references count up and are easy to guess,
  * and this page shows a name, email and address.
  */
-async function OrderConfirmation({ params }: { params: Promise<{ id: string }> }) {
+async function OrderConfirmation({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   await connection();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
+  const sessionId = (await searchParams).session_id;
 
   const cafe = await getCurrentCafe();
   const db = getDb();
+
+  // Back from Stripe before its webhook has landed: ask Stripe directly, so
+  // the customer sees their order confirmed rather than "waiting".
+  if (typeof sessionId === "string") await confirmOnReturn(id, sessionId);
 
   const [row] = await db
     .select({ order: cateringOrders, slot: slots })
@@ -51,15 +62,10 @@ async function OrderConfirmation({ params }: { params: Promise<{ id: string }> }
 
   return (
     <div className="space-y-8">
-      <header className="space-y-2">
-        <p className="text-sm text-neutral-600">Order placed</p>
-        <h1 className="text-2xl font-semibold tracking-tight">Thanks, {order.customerName}</h1>
-        <p>
-          Your reference is <strong className="text-lg tabular-nums">{order.reference}</strong>. Quote it if
-          you call {cafe.name}
-          {cafe.phone ? ` on ${cafe.phone}` : ""}. {cafe.name} will be in touch to confirm it.
-        </p>
-      </header>
+      <OrderHeader
+        order={order}
+        cafe={{ name: cafe.name, phone: cafe.phone }}
+      />
 
       <section className="space-y-1 rounded-xl bg-neutral-100 p-4 text-sm">
         <p className="font-medium">
@@ -123,5 +129,74 @@ async function OrderConfirmation({ params }: { params: Promise<{ id: string }> }
         Back to the menu
       </Link>
     </div>
+  );
+}
+
+/** Confirms the order from Stripe's own record when the customer lands back here. */
+async function confirmOnReturn(orderId: string, sessionId: string) {
+  const db = getDb();
+  const [order] = await db
+    .select({ sessionId: cateringOrders.stripeCheckoutSessionId, paymentStatus: cateringOrders.paymentStatus })
+    .from(cateringOrders)
+    .where(eq(cateringOrders.id, orderId))
+    .limit(1);
+  if (!order || order.paymentStatus !== "unpaid" || order.sessionId !== sessionId) return;
+  const stripe = getStripe();
+  if (!stripe) return;
+  try {
+    await confirmPaidOrder(db, await stripeGateway(stripe).retrieveSession(sessionId));
+  } catch (err) {
+    // The webhook will still confirm it; the page just shows "waiting" until then.
+    console.error(`[payments] Could not check ${sessionId} on return`, err);
+  }
+}
+
+type OrderForHeader = {
+  reference: string;
+  customerName: string | null;
+  status: string;
+  paymentStatus: string;
+};
+
+function OrderHeader({ order, cafe }: { order: OrderForHeader; cafe: { name: string; phone: string | null } }) {
+  const call = `${cafe.name}${cafe.phone ? ` on ${cafe.phone}` : ""}`;
+  const reference = <strong className="text-lg tabular-nums">{order.reference}</strong>;
+
+  if (order.status === "cancelled") {
+    return (
+      <header className="space-y-2">
+        <p className="text-sm text-neutral-600">Order cancelled</p>
+        <h1 className="text-2xl font-semibold tracking-tight">This order was cancelled</h1>
+        <p>
+          {order.paymentStatus === "paid"
+            ? <>Order {reference} was cancelled after it was paid for. Call {call} about a refund.</>
+            : <>Order {reference} was not paid for, so nothing was charged and it has been cancelled.</>}
+        </p>
+      </header>
+    );
+  }
+
+  if (order.paymentStatus === "paid") {
+    return (
+      <header className="space-y-2">
+        <ClearCart />
+        <p className="text-sm text-neutral-600">Order confirmed · Paid by card</p>
+        <h1 className="text-2xl font-semibold tracking-tight">Thanks, {order.customerName}</h1>
+        <p>
+          Your reference is {reference}. Quote it if you call {call}.
+        </p>
+      </header>
+    );
+  }
+
+  return (
+    <header className="space-y-2">
+      <p className="text-sm text-neutral-600">Waiting for payment</p>
+      <h1 className="text-2xl font-semibold tracking-tight">Thanks, {order.customerName}</h1>
+      <p>
+        We haven&apos;t had word of your card payment for order {reference} yet. Refresh this page in a
+        moment. If you didn&apos;t finish paying, the order is cancelled on its own and nothing is charged.
+      </p>
+    </header>
   );
 }

@@ -165,7 +165,16 @@ so a dev database is fine.
 
 ---
 
-## T6 — Card payment with Stripe
+## T6 — Card payment with Stripe — DONE
+
+Checkout places the order unpaid with a Payment Hold, then sends the customer to
+Stripe Checkout (`src/lib/payments/`). The webhook (`/api/stripe/webhook`) and
+the customer's return to `/orders/[id]` both confirm it through
+`confirmPaidOrder()`, which is safe to repeat. Abandoned payments are cancelled
+by the expired event or the cancel page, and `slotUsage()` stops counting an
+unpaid card order once its hold lapses, so lost events cannot strand capacity.
+Checkout takes card only; invoice is not offered to anyone yet (that is T12, and
+it must call `assessCharge()`).
 
 **Why:** going direct means paying the card fee and no platform margin on top.
 
