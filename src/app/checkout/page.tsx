@@ -12,19 +12,22 @@ import { slotUsage } from "@/lib/place-order";
 /** How far ahead the slot picker looks. */
 const DAYS_SHOWN = 21;
 
-export default function CheckoutPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function CheckoutPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8">
       <Suspense fallback={<p className="text-sm text-neutral-500">Loading checkout…</p>}>
-        <Checkout />
+        <Checkout searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Checkout() {
+async function Checkout({ searchParams }: { searchParams: SearchParams }) {
   // Slot usage changes with every order, so this is always read fresh.
   await connection();
+  const paymentCancelled = (await searchParams).payment === "cancelled";
   const cafe = await getCurrentCafe();
   const db = getDb();
   const today = localDateString(new Date(), cafe.timezone);
@@ -65,6 +68,12 @@ async function Checkout() {
           Choose pickup or delivery and a time, and tell us who to contact.
         </p>
       </header>
+      {paymentCancelled ? (
+        <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Payment was cancelled, so your order wasn&apos;t placed and nothing was charged. Your cart is still
+          here when you&apos;re ready to try again.
+        </p>
+      ) : null}
       <CheckoutForm
         cafe={{
           name: cafe.name,
