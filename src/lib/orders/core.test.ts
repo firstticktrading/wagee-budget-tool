@@ -171,7 +171,7 @@ describe("cancelOrder", () => {
     // 30 servings; the first order takes 20, so a second 20 does not fit.
     const first = await place();
     await expect(place()).rejects.toThrow();
-    expect((await slotUsage(db as unknown as Db, [slotId])).get(slotId)?.servesBooked).toBe(20);
+    expect((await slotUsage(db as unknown as Db, [slotId], NOW)).get(slotId)?.servesBooked).toBe(20);
 
     expect(await cancelOrder(db, staff, first.orderId, "Office closed that day", NOW)).toEqual({
       ok: true,
@@ -190,7 +190,7 @@ describe("cancelOrder", () => {
       staffUserId: staff.staffUserId,
     });
 
-    expect((await slotUsage(db as unknown as Db, [slotId])).get(slotId)).toBeUndefined();
+    expect((await slotUsage(db as unknown as Db, [slotId], NOW)).get(slotId)).toBeUndefined();
     await expect(place()).resolves.toMatchObject({ reference: expect.any(String) });
   });
 
