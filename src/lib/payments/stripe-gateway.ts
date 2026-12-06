@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { CHECKOUT_CURRENCY, type PaidSession } from "@/domain/payment";
+import type { CardRefunder } from "@/lib/orders/core";
 import type { CheckoutEvent, CheckoutGateway } from "./core";
 
 const cache = globalThis as unknown as { __stripe?: Stripe };
@@ -103,4 +104,29 @@ export async function parseWebhook(
   const event = await stripe.webhooks.constructEventAsync(payload, signature, secret);
   if (!event.type.startsWith("checkout.session.")) return null;
   return { type: event.type, session: toPaidSession(event.data.object as Stripe.Checkout.Session) };
+}
+
+/**
+ * Refunds card money through Stripe for refundOrder(). A refusal comes back as
+ * Stripe's own message, for staff to read; a network failure still throws, and
+ * the idempotency key makes pressing Refund again safe.
+ */
+export function stripeRefunder(stripe: Stripe): CardRefunder {
+  return async ({ paymentIntentId, amountCents, idempotencyKey }) => {
+    try {
+      const refund = await stripe.refunds.create(
+        { payment_intent: paymentIntentId, amount: amountCents, reason: "requested_by_customer" },
+        { idempotencyKey },
+      );
+      if (refund.status === "failed" || refund.status === "canceled") {
+        return { ok: false, error: `Stripe could not make the refund (${refund.status}).` };
+      }
+      return { ok: true, refundReference: refund.id };
+    } catch (err) {
+      if (err instanceof Stripe.errors.StripeCardError || err instanceof Stripe.errors.StripeInvalidRequestError) {
+        return { ok: false, error: `Stripe refused the refund: ${err.message}` };
+      }
+      throw err;
+    }
+  };
 }
