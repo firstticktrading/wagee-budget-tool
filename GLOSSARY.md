@@ -116,6 +116,12 @@ _Avoid_: deadline, close time, order-by time
 How much a single Slot can hold before it is closed to further Catering Orders.
 _Avoid_: limit, quota, max orders
 
+**Payment Hold**:
+The short time a Catering Order paid for by card keeps its place in a Slot's
+Capacity while the customer is paying. It ends when payment arrives, or lapses
+and gives the room back if the customer abandons the payment.
+_Avoid_: reservation, lock, pending hold
+
 **Run Sheet**:
 The kitchen's view of one day's Catering Orders, grouped by Slot, showing both the
 totals to cook and how those totals split across orders.
