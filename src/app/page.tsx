@@ -1,9 +1,21 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Shop } from "@/components/shop/shop";
 import { getDb } from "@/db";
 import { getCurrentCafe } from "@/lib/cafe";
 import { loadMenu } from "@/lib/menu";
+
+export async function generateMetadata(): Promise<Metadata> {
+  // Read per request, like the menu below, so a renamed cafe shows at once.
+  await connection();
+  const cafe = await getCurrentCafe();
+  const where = [cafe.addressLine1, cafe.suburb].filter(Boolean).join(", ");
+  return {
+    title: `${cafe.name} Catering`,
+    description: `Corporate catering and accounts for ${cafe.name}${where ? `, ${where}` : ""}.`,
+  };
+}
 
 export default function Home() {
   return (
