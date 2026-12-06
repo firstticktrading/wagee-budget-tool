@@ -66,6 +66,18 @@ export type PricedOrder = {
   totalServes: number;
 };
 
+/**
+ * What one unit costs once a Choice is picked: the Package's own price plus the
+ * Choice's signed difference. Never below zero. The result is what a cart line
+ * carries as `unitPriceCents` into {@link priceOrder}.
+ */
+export function unitPriceCents(
+  packagePriceCents: number,
+  choicePriceDeltaCents: number = 0,
+): number {
+  return Math.max(0, packagePriceCents + choicePriceDeltaCents);
+}
+
 export function lineTotalCents(line: CartLine): number {
   return line.unitPriceCents * line.quantity;
 }

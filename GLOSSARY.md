@@ -61,6 +61,11 @@ _Avoid_: order, booking, function, job, event
 Food bought at the cafe or through the cafe's existing retail online ordering.
 _Avoid_: retail order, normal order, walk-in
 
+**Cart**:
+The Packages, Choices and quantities a visitor has gathered before checkout. It
+holds no prices or names of its own: those are read from the live menu each time.
+_Avoid_: basket, bag, trolley
+
 **Favourite Order**:
 A named, saved set of Packages an Orderer reuses for a recurring occasion.
 _Avoid_: template, preset, saved cart, standing order
