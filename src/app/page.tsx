@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Shop } from "@/components/shop/shop";
@@ -23,6 +24,12 @@ export default function Home() {
       <Suspense fallback={<p className="text-sm text-neutral-500">Loading the menu…</p>}>
         <Menu />
       </Suspense>
+      <footer className="mt-12 border-t border-neutral-200 pt-4 text-sm text-neutral-600">
+        Business account or cafe staff?{" "}
+        <Link href="/signin" className="font-medium text-neutral-900 underline">
+          Sign in
+        </Link>
+      </footer>
     </main>
   );
 }
