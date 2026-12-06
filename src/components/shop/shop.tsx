@@ -1,18 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { useCart, writeCart } from "./cart-store";
 import {
   type CartEntry,
   type MenuPackage,
   addToCart,
   entryKey,
-  parseStoredCart,
   removeFromCart,
   resolveCart,
   setQuantity,
 } from "@/domain/cart";
-import { type IsoDate, earliestServiceDate, leadTimeDrivers } from "@/domain/lead-time";
-import { priceLabel, quantityLabel, servesLabel } from "@/domain/menu-copy";
+import { earliestServiceDate, leadTimeDrivers } from "@/domain/lead-time";
+import { formatServiceDate, priceLabel, quantityLabel, servesLabel } from "@/domain/menu-copy";
 import { formatCents } from "@/domain/money";
 import { type DeliveryRules, priceOrder } from "@/domain/pricing";
 
@@ -23,53 +24,10 @@ export type ShopCafe = {
   rules: DeliveryRules;
 };
 
-const STORAGE_KEY = "cart:v1";
-
-// The cart lives in localStorage and is read through useSyncExternalStore, so
-// the server render (an empty cart) and the first client render agree, and the
-// real cart appears straight after hydration.
-const listeners = new Set<() => void>();
-let cachedRaw: string | null | undefined;
-let cachedCart: CartEntry[] = [];
-
-function readCart(): CartEntry[] {
-  const raw = window.localStorage.getItem(STORAGE_KEY);
-  if (raw !== cachedRaw) {
-    cachedRaw = raw;
-    cachedCart = parseStoredCart(raw);
-  }
-  return cachedCart;
-}
-
-function writeCart(next: CartEntry[]) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  listeners.forEach((l) => l());
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  window.addEventListener("storage", listener);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("storage", listener);
-  };
-}
-
-const EMPTY_CART: CartEntry[] = [];
 const subscribeNever = () => () => {};
 
-function formatServiceDate(date: IsoDate): string {
-  // Noon UTC keeps the weekday right in every time zone; only a calendar date is shown.
-  return new Intl.DateTimeFormat("en-AU", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(new Date(`${date}T12:00:00Z`));
-}
-
 export function Shop({ cafe, menu }: { cafe: ShopCafe; menu: MenuPackage[] }) {
-  const cart = useSyncExternalStore(subscribe, readCart, () => EMPTY_CART);
+  const cart = useCart();
   const now = useSyncExternalStore(
     subscribeNever,
     () => Math.floor(Date.now() / 60_000),
@@ -232,6 +190,14 @@ export function Shop({ cafe, menu }: { cafe: ShopCafe; menu: MenuPackage[] }) {
                 <p className="text-xs text-neutral-500">
                   Delivery and any {cafe.name} fees are worked out at checkout.
                 </p>
+                {lines.length > 0 ? (
+                  <Link
+                    href="/checkout"
+                    className="flex min-h-12 w-full items-center justify-center rounded-xl bg-neutral-900 px-4 font-medium text-white"
+                  >
+                    Go to checkout
+                  </Link>
+                ) : null}
               </div>
             ) : null}
           </div>

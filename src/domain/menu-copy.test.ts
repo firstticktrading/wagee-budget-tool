@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { priceLabel, quantityLabel, servesLabel } from "./menu-copy";
+import { formatServiceDate, formatSlotTime, priceLabel, quantityLabel, servesLabel } from "./menu-copy";
 
 describe("menu copy", () => {
   it("reads each pricing mode differently", () => {
@@ -25,5 +25,18 @@ describe("menu copy", () => {
     expect(quantityLabel("per_head", 20)).toBe("20 people");
     expect(quantityLabel("platter", 2)).toBe("2 platters");
     expect(quantityLabel("per_kg", 3)).toBe("3 kg");
+  });
+});
+
+describe("formatSlotTime", () => {
+  it("reads like a person would say it", () => {
+    expect(formatSlotTime("11:00:00", "12:00:00")).toBe("11am–12pm");
+    expect(formatSlotTime("12:30", "13:30")).toBe("12:30pm–1:30pm");
+  });
+});
+
+describe("formatServiceDate", () => {
+  it("gives the weekday and date", () => {
+    expect(formatServiceDate("2026-12-08")).toBe("Tuesday 8 December");
   });
 });

@@ -151,6 +151,11 @@ test proves a slot cannot be oversold.
 
 **Depends on:** T4.
 
+**Testing it:** the order-writing tests, including the oversell test, run
+against a real Postgres. Set `TEST_DATABASE_URL` to a migrated database and run
+`npm test`; without it they are skipped. They create and delete their own cafe,
+so a dev database is fine.
+
 ---
 
 ## T6 — Card payment with Stripe
