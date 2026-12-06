@@ -38,6 +38,7 @@ export type CafeSettingsInput = {
   deliveryFreeOver: string;
   deliverySuburbs: string;
   quoteValidDays: string;
+  orderPrefix: string;
 };
 
 /** What is written to the cafes row. */
@@ -56,6 +57,8 @@ export type CafeSettings = {
   deliveryFreeOverCents: number;
   deliverySuburbs: string[];
   quoteValidDays: number;
+  /** Kept in the cafe's branding; null means "use the slug's initials". */
+  orderPrefix: string | null;
 };
 
 export type CafeSettingsResult =
@@ -175,6 +178,11 @@ export function parseCafeSettings(input: CafeSettingsInput): CafeSettingsResult 
     return fail("Quotes must stay open for a whole number of days, from 1 to 90.");
   }
 
+  const orderPrefix = blankToNull(input.orderPrefix)?.toUpperCase() ?? null;
+  if (orderPrefix && !/^[A-Z0-9]{1,6}$/.test(orderPrefix)) {
+    return fail("The order number prefix is up to 6 letters or digits, like MS.");
+  }
+
   return {
     ok: true,
     settings: {
@@ -192,6 +200,7 @@ export function parseCafeSettings(input: CafeSettingsInput): CafeSettingsResult 
       deliveryFreeOverCents,
       deliverySuburbs,
       quoteValidDays,
+      orderPrefix,
     },
   };
 }

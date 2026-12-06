@@ -29,9 +29,12 @@ const TIMEZONE_LABELS: Record<string, string> = {
 export function CafeSettingsForm({
   action,
   values,
+  defaultOrderPrefix,
 }: {
   action: (prev: SettingsFormState, data: FormData) => Promise<SettingsFormState>;
   values: CafeSettingsInput;
+  /** What order numbers start with when no prefix is set. */
+  defaultOrderPrefix: string;
 }) {
   const [state, formAction, pending] = useActionState(action, {
     error: null,
@@ -220,7 +223,24 @@ export function CafeSettingsForm({
       </fieldset>
 
       <fieldset className={section}>
-        <legend className="px-1 text-base font-semibold">Quotes</legend>
+        <legend className="px-1 text-base font-semibold">Orders and Quotes</legend>
+        <div className="max-w-xs">
+          <label className={label} htmlFor="orderPrefix">
+            Order number prefix
+          </label>
+          <input
+            id="orderPrefix"
+            name="orderPrefix"
+            defaultValue={v.orderPrefix}
+            placeholder={defaultOrderPrefix}
+            maxLength={6}
+            className={`${field} uppercase`}
+          />
+          <p className={hint}>
+            Order numbers look like {(v.orderPrefix || defaultOrderPrefix).toUpperCase()}-1001.
+            Leave blank to use {defaultOrderPrefix}.
+          </p>
+        </div>
         <div className="max-w-xs">
           <label className={label} htmlFor="quoteValidDays">
             Quotes stay open for (days)

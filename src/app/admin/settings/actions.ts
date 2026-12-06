@@ -44,13 +44,27 @@ export async function updateCafeSettings(
     deliveryFreeOver: text(formData, "deliveryFreeOver"),
     deliverySuburbs: text(formData, "deliverySuburbs"),
     quoteValidDays: text(formData, "quoteValidDays"),
+    orderPrefix: text(formData, "orderPrefix"),
   };
   const attempt = prev.attempt + 1;
 
   const result = parseCafeSettings(typed);
   if (!result.ok) return { error: result.error, saved: false, attempt, typed };
 
-  await getDb().update(cafes).set(result.settings).where(eq(cafes.id, staff.cafeId));
+  const db = getDb();
+  const { orderPrefix, ...columns } = result.settings;
+
+  // The order prefix lives in branding next to other keys, which are kept.
+  const [current] = await db
+    .select({ branding: cafes.branding })
+    .from(cafes)
+    .where(eq(cafes.id, staff.cafeId))
+    .limit(1);
+  const branding = { ...(current?.branding ?? {}) };
+  if (orderPrefix) branding.orderPrefix = orderPrefix;
+  else delete branding.orderPrefix;
+
+  await db.update(cafes).set({ ...columns, branding }).where(eq(cafes.id, staff.cafeId));
 
   // The shop, checkout and admin all read these values, so nothing may keep an
   // old copy.

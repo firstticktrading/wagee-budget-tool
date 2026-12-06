@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { cafes } from "@/db/schema";
 import { CafeSettingsForm } from "@/components/cafe-settings-form";
+import { orderReferencePrefix } from "@/domain/checkout";
 import { centsToDollarInput } from "@/domain/money";
 import { requireStaff } from "@/lib/auth/session";
 import { updateCafeSettings } from "./actions";
@@ -49,7 +50,9 @@ async function Settings() {
           deliveryFreeOver: centsToDollarInput(cafe.deliveryFreeOverCents),
           deliverySuburbs: cafe.deliverySuburbs.join("\n"),
           quoteValidDays: String(cafe.quoteValidDays),
+          orderPrefix: cafe.branding.orderPrefix ?? "",
         }}
+        defaultOrderPrefix={orderReferencePrefix({ slug: cafe.slug, branding: {} })}
       />
     </main>
   );

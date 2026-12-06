@@ -21,6 +21,7 @@ const valid: CafeSettingsInput = {
   deliveryFreeOver: "$200.00",
   deliverySuburbs: "Bangholme\nKeysborough",
   quoteValidDays: "14",
+  orderPrefix: "ms",
 };
 
 function errorFor(changes: Partial<CafeSettingsInput>): string | null {
@@ -48,6 +49,7 @@ describe("parseCafeSettings", () => {
         deliveryFreeOverCents: 20000,
         deliverySuburbs: ["Bangholme", "Keysborough"],
         quoteValidDays: 14,
+        orderPrefix: "MS",
       },
     });
   });
@@ -117,6 +119,18 @@ describe("parseCafeSettings", () => {
     expect(errorFor({ quoteValidDays: "7.5" })).toMatch(/1 to 90/);
     expect(errorFor({ quoteValidDays: "" })).toMatch(/1 to 90/);
     expect(errorFor({ quoteValidDays: "90" })).toBeNull();
+  });
+});
+
+describe("order number prefix", () => {
+  it("may be left blank to use the default", () => {
+    const result = parseCafeSettings({ ...valid, orderPrefix: " " });
+    expect(result.ok && result.settings.orderPrefix).toBeNull();
+  });
+
+  it("refuses anything but up to six letters or digits", () => {
+    expect(errorFor({ orderPrefix: "MS-" })).toMatch(/prefix/);
+    expect(errorFor({ orderPrefix: "TOOLONG" })).toMatch(/prefix/);
   });
 });
 
