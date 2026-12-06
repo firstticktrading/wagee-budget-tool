@@ -9,6 +9,7 @@ import { packageChoices, packages } from "@/db/schema";
 import { parseDollarsToCents } from "@/domain/money";
 import { parseChoiceLines } from "@/domain/choices";
 import { PRICING_MODES } from "@/domain/pricing";
+import { requireStaff } from "@/lib/auth/session";
 import { getCurrentCafe } from "@/lib/cafe";
 
 const optionalInt = (max: number) =>
@@ -95,6 +96,7 @@ export async function createPackage(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  await requireStaff();
   const parsed = read(formData);
   if (!parsed.success) return { error: firstError(parsed.error) };
 
@@ -129,6 +131,7 @@ export async function updatePackage(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  await requireStaff();
   const id = String(formData.get("id") ?? "");
   if (!id) return { error: "Missing which item to save" };
 
@@ -163,6 +166,7 @@ export async function updatePackage(
 
 /** Items are retired rather than deleted, so past orders keep their meaning. */
 export async function setPackageActive(formData: FormData) {
+  await requireStaff();
   const id = String(formData.get("id") ?? "");
   const active = formData.get("active") === "true";
   if (!id) return;
