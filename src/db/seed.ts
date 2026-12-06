@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { sql } from "drizzle-orm";
-import { getDb } from "./index";
+import { getDb, type Db } from "./index";
 import * as t from "./schema";
 import { addDays, localDateString, zonedWallTimeToUtc } from "../domain/lead-time";
 
@@ -135,8 +135,11 @@ const SLOT_TEMPLATES = [
 const WEEKDAYS = [1, 2, 3, 4, 5];
 const CUTOFF_HOURS_BEFORE = 18;
 
-async function main() {
-  const db = getDb();
+/**
+ * Wipes every cafe and writes Mad Shak's afresh. Destructive: the deploy step
+ * calls it only when the database holds no cafe yet.
+ */
+export async function seed(db: Db = getDb()) {
 
   // Everything hangs off cafes, so this clears the lot.
   await db.execute(sql`truncate table ${t.cafes} cascade`);
@@ -243,10 +246,14 @@ async function main() {
   console.log(`Seeded ${cafe.name}`);
   console.log(`  ${PACKAGES.length} packages`);
   console.log(`  ${slotRows.length} slots over ${DAYS_OF_SLOTS} days`);
-  process.exit(0);
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+// Run as `npm run db:seed`, not when imported by the deploy step.
+if (process.argv[1]?.replace(/\\/g, "/").endsWith("src/db/seed.ts")) {
+  seed()
+    .then(() => process.exit(0))
+    .catch((error) => {
+      console.error(error);
+      process.exit(1);
+    });
+}

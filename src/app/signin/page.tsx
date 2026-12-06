@@ -1,4 +1,6 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
+import { testSiteCodeEnabled } from "@/lib/email";
 import { SignInForm } from "./form";
 
 export default function SignInPage({
@@ -16,7 +18,9 @@ export default function SignInPage({
         <LinkProblem searchParams={searchParams} />
       </Suspense>
       <div className="mt-6">
-        <SignInForm />
+        <Suspense fallback={<SignInForm />}>
+          <SignInFormForThisDeploy />
+        </Suspense>
       </div>
     </main>
   );
@@ -34,4 +38,13 @@ async function LinkProblem({
       That link has expired or was already used. Ask for a new one below.
     </p>
   );
+}
+
+/**
+ * Read at request time, not at build: the prerendered page must not bake in
+ * whether this deploy is a test site.
+ */
+async function SignInFormForThisDeploy() {
+  await connection();
+  return <SignInForm askTestSiteCode={testSiteCodeEnabled()} />;
 }

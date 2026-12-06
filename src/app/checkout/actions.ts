@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { appBaseUrl } from "@/lib/app-url";
 import { getDb } from "@/db";
 import { CheckoutInput } from "@/domain/checkout";
 import { getCurrentCafe } from "@/lib/cafe";
@@ -38,17 +38,7 @@ export async function placeOrder(raw: unknown): Promise<PlaceOrderResponse> {
   const payment = await startCardPayment(db, stripeGateway(stripe), {
     orderId: placed.orderId,
     cafeName: cafe.name,
-    baseUrl: await baseUrl(),
+    baseUrl: await appBaseUrl(),
   });
   return payment.ok ? { ok: true, paymentUrl: payment.url } : payment;
-}
-
-/** The site's own address, for Stripe to send the customer back to. */
-async function baseUrl(): Promise<string> {
-  const configured = process.env.NEXT_PUBLIC_APP_URL;
-  if (configured) return configured.replace(/\/+$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
 }

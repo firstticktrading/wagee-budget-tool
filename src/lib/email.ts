@@ -11,9 +11,10 @@ export interface Mailer {
 /**
  * The real mailer: Resend, from EMAIL_FROM.
  *
- * With no RESEND_API_KEY, outside production, each email is printed to the
- * server log instead, so the app works on your own machine without an email
- * provider. In production a missing key is an error.
+ * With no RESEND_API_KEY, outside production or on a test site (see
+ * testSiteCodeEnabled), each email is printed to the server log instead, so
+ * the app works without an email provider. On the real site a missing key is
+ * an error.
  */
 export function getMailer(): Mailer {
   const key = process.env.RESEND_API_KEY;
@@ -21,7 +22,7 @@ export function getMailer(): Mailer {
   if (!key) {
     return {
       async send(email) {
-        if (process.env.NODE_ENV === "production") {
+        if (process.env.NODE_ENV === "production" && !testSiteCodeEnabled()) {
           throw new Error("RESEND_API_KEY is not set, so emails cannot be sent.");
         }
         console.info(`[email] To ${email.to}: ${email.subject}\n${email.text}`);
@@ -39,11 +40,28 @@ export function getMailer(): Mailer {
   };
 }
 
-/** Sign-in needs no template of its own beyond this. */
-export async function sendSignInLink(to: string, url: string, cafeName: string) {
-  if (!process.env.RESEND_API_KEY && process.env.NODE_ENV !== "production") {
-    console.info(`[sign-in] Link for ${to}: ${url}`);
-    return;
+/**
+ * Sign-in needs no template of its own beyond this.
+ *
+ * With no RESEND_API_KEY, outside production, the link is printed to the server
+ * log so you can sign in on your own machine without an email provider.
+ *
+ * With no RESEND_API_KEY and a TEST_SITE_CODE set, it returns "show": the
+ * caller may put the link on screen, but only to someone who also typed that
+ * code (see testSiteCodeMatches). That is for a private test deploy before
+ * email is set up, and must never be set on the real site.
+ */
+export async function sendSignInLink(
+  to: string,
+  url: string,
+  cafeName: string,
+): Promise<"sent" | "show"> {
+  if (!process.env.RESEND_API_KEY) {
+    if (testSiteCodeEnabled()) return "show";
+    if (process.env.NODE_ENV !== "production") {
+      console.info(`[sign-in] Link for ${to}: ${url}`);
+      return "sent";
+    }
   }
   await getMailer().send({
     to,
@@ -51,8 +69,23 @@ export async function sendSignInLink(to: string, url: string, cafeName: string) 
     text: `Use this link to sign in to ${cafeName}. It works once, for 15 minutes.\n\n${url}\n\nIf you did not ask for this, you can ignore this email.`,
     html: `<p>Use this link to sign in to ${escapeHtml(cafeName)}. It works once, for 15 minutes.</p><p><a href="${escapeHtml(url)}">Sign in</a></p><p>If you did not ask for this, you can ignore this email.</p>`,
   });
+  return "sent";
 }
 
 export function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+/** A test deploy that shows sign-in links on screen. See sendSignInLink. */
+export function testSiteCodeEnabled(): boolean {
+  return !process.env.RESEND_API_KEY && (process.env.TEST_SITE_CODE ?? "").length > 0;
+}
+
+/** Constant-time check of the code typed on the sign-in form. */
+export function testSiteCodeMatches(typed: string): boolean {
+  const expected = process.env.TEST_SITE_CODE ?? "";
+  if (!testSiteCodeEnabled() || typed.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= typed.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
 }
