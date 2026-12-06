@@ -190,12 +190,11 @@ leaving no half-order holding capacity.
 **Done when:** a test-mode payment confirms an order end to end, replaying a
 webhook changes nothing, and an unapproved customer cannot choose invoice.
 
-**Refunds are half built (T15, issue 35).** `refundOrder()` in
-`src/lib/orders/core.ts` does the locking, the limits, `refunded_cents`,
-`payment_status` and the Order Event. It takes a `CardRefunder`: write the Stripe
-one (`stripe.refunds.create` with the idempotency key it is given), add a refund
-action beside `cancelOrderAction`, and a form on `/admin/orders/[id]` where the
-page now says "refund it in Stripe".
+**Refunds (T15 follow-up) are built.** Staff refund all or part of a card-paid
+order on `/admin/orders/[id]`: `refundOrder()` in `src/lib/orders/core.ts` with
+`stripeRefunder()` from `src/lib/payments/stripe-gateway.ts`. Not handled yet:
+a refund made directly in the Stripe dashboard does not reach the app (there is
+no `charge.refunded` webhook), so refund from the orders page.
 
 **Depends on:** T5.
 

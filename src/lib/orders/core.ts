@@ -250,10 +250,10 @@ export async function cancelOrder(
 // ---------------------------------------------------------------------------
 
 /**
- * Gives card money back through the payment provider. T6 supplies the Stripe
- * one: `stripe.refunds.create({ payment_intent, amount }, { idempotencyKey })`.
- * It must throw nothing for a refusal; return the provider's message instead.
- * Pass idempotencyKey through, so a retried request cannot refund twice.
+ * Gives card money back through the payment provider: stripeRefunder() in
+ * src/lib/payments/stripe-gateway.ts. It returns the provider's message for a
+ * refusal rather than throwing, and passes idempotencyKey through, so a
+ * retried request cannot refund twice.
  */
 export type CardRefunder = (input: {
   paymentIntentId: string;
@@ -272,6 +272,12 @@ export async function refundOrder(
   orderId: string,
   amountCents: number,
   refunder: CardRefunder,
+  /**
+   * One per press of the Refund button, made when the form is drawn. A
+   * double-click or a retried request sends the same one, so the provider
+   * returns the same refund instead of making a second.
+   */
+  requestId: string,
   now: Date = new Date(),
 ): Promise<Result<{ refundReference: string }>> {
   if (!Number.isInteger(amountCents) || amountCents <= 0) {
@@ -295,10 +301,22 @@ export async function refundOrder(
     const refund = await refunder({
       paymentIntentId: order.stripePaymentIntentId,
       amountCents,
-      // Same order, same amount, same running total: the same refund.
-      idempotencyKey: `refund:${order.id}:${order.refundedCents}:${amountCents}`,
+      idempotencyKey: `catering-order-refund:${order.id}:${requestId}:${amountCents}`,
     });
     if (!refund.ok) return refund;
+
+    // A repeated request got back a refund that is already recorded.
+    const [seen] = await tx
+      .select({ id: cateringOrderEvents.id })
+      .from(cateringOrderEvents)
+      .where(
+        and(
+          eq(cateringOrderEvents.orderId, order.id),
+          eq(cateringOrderEvents.refundReference, refund.refundReference),
+        ),
+      )
+      .limit(1);
+    if (seen) return { ok: true, refundReference: refund.refundReference };
 
     await tx
       .update(cateringOrders)
