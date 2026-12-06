@@ -1,0 +1,213 @@
+import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { GenerateForm, SlotForm, TemplateForm } from "@/components/admin/slot-forms";
+import { getDb } from "@/db";
+import { addDays, localDateString } from "@/domain/lead-time";
+import { formatServiceDate, formatSlotTime } from "@/domain/menu-copy";
+import { dayTotals, SLOT_STATE_LABELS, type SlotState, slotState, WEEKDAY_NAMES } from "@/domain/slot-templates";
+import { requireStaff } from "@/lib/auth/session";
+import { cafeTimezone } from "@/lib/orders/core";
+import { listTemplates, slotsWithUsage } from "@/lib/slots/core";
+import {
+  deleteSlotTemplate,
+  generateSlotsAction,
+  saveSlotTemplate,
+  updateSlotAction,
+} from "./actions";
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+/** How many days the day view shows at once. */
+const DAYS_SHOWN = 7;
+
+export default function SlotsPage({ searchParams }: { searchParams: SearchParams }) {
+  return (
+    <Suspense fallback={<p className="text-sm text-neutral-500">Loading slots…</p>}>
+      <Slots searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+const STATE_STYLES: Record<SlotState, string> = {
+  open: "bg-green-100 text-green-900",
+  closed: "bg-red-100 text-red-900",
+  past_cutoff: "bg-neutral-100 text-neutral-700",
+  full: "bg-amber-100 text-amber-900",
+};
+
+const section = "space-y-4 rounded-xl border border-neutral-200 p-4 sm:p-5";
+
+async function Slots({ searchParams }: { searchParams: SearchParams }) {
+  // Bookings change with every order, so this is always read fresh.
+  await connection();
+  const staff = await requireStaff();
+  const db = getDb();
+  const timeZone = await cafeTimezone(db, staff.cafeId);
+  const today = localDateString(new Date(), timeZone);
+
+  const requested = (await searchParams).from;
+  const from = typeof requested === "string" && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : today;
+  const to = addDays(from, DAYS_SHOWN - 1);
+  const now = new Date();
+
+  const [templates, daySlots] = await Promise.all([
+    listTemplates(db, staff.cafeId),
+    slotsWithUsage(db, staff.cafeId, from, to, now),
+  ]);
+
+  const days = new Map<string, typeof daySlots>();
+  for (const s of daySlots) days.set(s.serviceDate, [...(days.get(s.serviceDate) ?? []), s]);
+
+  return (
+    <main className="space-y-8">
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight">Slots</h1>
+        <p className="mt-1 text-sm text-neutral-600">
+          How many orders and servings the kitchen takes each hour. Capacity is counted in servings,
+          so a few large orders can fill an hour as surely as many small ones.
+        </p>
+      </header>
+
+      <section className={section}>
+        <div>
+          <h2 className="text-base font-semibold">Each day</h2>
+          <p className="mt-1 text-sm text-neutral-600">
+            Booked servings against capacity. Change one hour, or close it, without touching the
+            weekly pattern. Closing an hour stops new orders straight away and keeps the ones
+            already in it.
+          </p>
+        </div>
+        <nav className="flex items-center justify-between text-sm">
+          <Link href={`/admin/slots?from=${addDays(from, -DAYS_SHOWN)}`} className="underline">
+            ← Earlier
+          </Link>
+          {from !== today ? (
+            <Link href="/admin/slots" className="underline">
+              Today
+            </Link>
+          ) : null}
+          <Link href={`/admin/slots?from=${addDays(from, DAYS_SHOWN)}`} className="underline">
+            Later →
+          </Link>
+        </nav>
+
+        {days.size === 0 ? (
+          <p className="text-sm text-neutral-600">
+            No slots between {formatServiceDate(from)} and {formatServiceDate(to)}. Generate slots
+            below to open these days for orders.
+          </p>
+        ) : null}
+
+        {[...days].map(([date, list]) => {
+          const totals = dayTotals(list, now);
+          return (
+            <div key={date} className="space-y-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-neutral-200 pb-1">
+                <h3 className="font-medium">{formatServiceDate(date)}</h3>
+                <p className="text-sm text-neutral-700">
+                  <strong>{totals.servesBooked}</strong> of {totals.capacityServes} servings booked ·{" "}
+                  <strong>{totals.servesLeft}</strong> servings left · <strong>{totals.ordersLeft}</strong>{" "}
+                  {totals.ordersLeft === 1 ? "order" : "orders"} left
+                </p>
+              </div>
+              <ul className="divide-y divide-neutral-100">
+                {list.map((s) => {
+                  const state = slotState(s, now);
+                  return (
+                    <li key={s.id} className="py-2">
+                      <details>
+                        <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                          <span className="w-24 font-medium">{formatSlotTime(s.startTime, s.endTime)}</span>
+                          <span>
+                            {s.usage.servesBooked}/{s.capacityServes} servings
+                          </span>
+                          <span>
+                            {s.usage.orderCount}/{s.maxOrders} orders
+                          </span>
+                          <span className={`rounded px-1.5 py-0.5 text-xs ${STATE_STYLES[state]}`}>
+                            {SLOT_STATE_LABELS[state]}
+                          </span>
+                          {s.note ? <span className="text-xs text-neutral-500">{s.note}</span> : null}
+                          <span className="ml-auto text-xs text-neutral-500 underline">Change</span>
+                        </summary>
+                        <SlotForm action={updateSlotAction} slot={s} />
+                      </details>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+      </section>
+
+      <section className={section}>
+        <div>
+          <h2 className="text-base font-semibold">Weekly pattern</h2>
+          <p className="mt-1 text-sm text-neutral-600">
+            The hours you usually take orders. Changes here apply only to slots you generate
+            afterwards; hours already on sale keep their capacity, so change those under Each day.
+          </p>
+        </div>
+        {templates.length === 0 ? <p className="text-sm text-neutral-600">No hours set up yet.</p> : null}
+        <ul className="space-y-2">
+          {templates.map((t) => (
+            <li key={t.id} className="border-b border-neutral-100 pb-2">
+              <details>
+                <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <span className="w-40 font-medium">
+                    {WEEKDAY_NAMES[t.weekday]} {formatSlotTime(t.startTime, t.endTime)}
+                  </span>
+                  <span>{t.capacityServes} servings</span>
+                  <span>{t.maxOrders} orders</span>
+                  <span className="text-neutral-500">cutoff {t.cutoffHoursBefore}h before</span>
+                  {t.active ? null : (
+                    <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-700">Off</span>
+                  )}
+                  <span className="ml-auto text-xs text-neutral-500 underline">Change</span>
+                </summary>
+                <div className="space-y-2 pt-2">
+                  <TemplateForm action={saveSlotTemplate} values={t} submitLabel="Save" />
+                  <form action={deleteSlotTemplate}>
+                    <input type="hidden" name="templateId" value={t.id} />
+                    <button type="submit" className="text-xs text-red-700 underline">
+                      Remove this hour from the pattern
+                    </button>
+                  </form>
+                </div>
+              </details>
+            </li>
+          ))}
+        </ul>
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold">Add an hour</h3>
+          <TemplateForm
+            action={saveSlotTemplate}
+            submitLabel="Add"
+            values={{
+              weekday: 1,
+              startTime: "09:00",
+              endTime: "10:00",
+              capacityServes: 120,
+              maxOrders: 4,
+              cutoffHoursBefore: 18,
+              active: true,
+            }}
+          />
+        </div>
+      </section>
+
+      <section className={section}>
+        <div>
+          <h2 className="text-base font-semibold">Generate slots</h2>
+          <p className="mt-1 text-sm text-neutral-600">
+            Puts the weekly pattern on sale from today. Hours that already exist are left exactly as
+            they are, so it is safe to run again.
+          </p>
+        </div>
+        <GenerateForm action={generateSlotsAction} />
+      </section>
+    </main>
+  );
+}
