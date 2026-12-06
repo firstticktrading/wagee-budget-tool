@@ -32,6 +32,17 @@ export function requiredLeadTimeDays(lines: { leadTimeDays: number }[]): number 
 }
 
 /**
+ * The lines that set a Catering Order's Lead Time, or an empty list when no
+ * line asks for more notice than the others. Lets the cart say "the whole order
+ * waits because of the Pulled Lamb" instead of leaving the customer to guess.
+ */
+export function leadTimeDrivers<T extends { leadTimeDays: number }>(lines: T[]): T[] {
+  const longest = requiredLeadTimeDays(lines);
+  const shortest = lines.reduce((s, l) => Math.min(s, l.leadTimeDays), Infinity);
+  return longest > shortest ? lines.filter((l) => l.leadTimeDays === longest) : [];
+}
+
+/**
  * The earliest date this cart could be served. Same-day is deliberately never
  * offered, so a Package with a lead time of zero still means tomorrow.
  */

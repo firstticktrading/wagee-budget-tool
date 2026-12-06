@@ -1,70 +1,84 @@
-const built = [
-  "Domain language, agreed and written down",
-  "Database schema covering accounts, orders, quotes, charges and invoices",
-  "Four decision records, including the deliberate omissions",
-];
-
-const next = [
-  "Catering menu and checkout",
-  "Enquiry, quote and one-click acceptance",
-  "Corporate accounts, authorised staff and spend limits",
-  "Run sheet, dockets and name labels, printable",
-];
+import { and, asc, eq } from "drizzle-orm";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { Shop } from "@/components/shop/shop";
+import { getDb } from "@/db";
+import { packageChoices, packages } from "@/db/schema";
+import type { MenuPackage } from "@/domain/cart";
+import { getCurrentCafe } from "@/lib/cafe";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-10 px-6 py-20">
-      <header className="space-y-3">
-        <p className="text-xs font-medium uppercase tracking-widest text-neutral-500">
-          Scaffold
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Mad Shak&rsquo;s Catering
-        </h1>
-        <p className="text-base leading-relaxed text-neutral-600">
-          Corporate accounts and catering ordering for Mad Shak&rsquo;s at 56 Letcon
-          Drive, Bangholme. Businesses hold an account, order catering ahead of time,
-          and have their approved staff charge counter purchases to the same
-          monthly invoice.
+    <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8">
+      <Suspense fallback={<p className="text-sm text-neutral-500">Loading the menu…</p>}>
+        <Menu />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Menu() {
+  // The menu is live data and the cart prices against it, so this is rendered
+  // per request rather than prerendered.
+  await connection();
+  const cafe = await getCurrentCafe();
+  const db = getDb();
+
+  const [rows, choices] = await Promise.all([
+    db
+      .select()
+      .from(packages)
+      .where(and(eq(packages.cafeId, cafe.id), eq(packages.active, true)))
+      .orderBy(asc(packages.sortOrder), asc(packages.name)),
+    db
+      .select()
+      .from(packageChoices)
+      .where(and(eq(packageChoices.cafeId, cafe.id), eq(packageChoices.active, true)))
+      .orderBy(asc(packageChoices.sortOrder)),
+  ]);
+
+  const menu: MenuPackage[] = rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    category: row.category,
+    mode: row.mode,
+    priceCents: row.priceCents,
+    leadTimeDays: row.leadTimeDays,
+    minQuantity: row.minQuantity,
+    serves: row.serves,
+    allergens: row.allergens,
+    choices: choices
+      .filter((c) => c.packageId === row.id)
+      .map((c) => ({
+        id: c.id,
+        groupName: c.groupName,
+        name: c.name,
+        priceDeltaCents: c.priceDeltaCents,
+      })),
+  }));
+
+  return (
+    <div className="space-y-8">
+      <header className="space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight">{cafe.name} Catering</h1>
+        <p className="text-sm text-neutral-600">
+          Choose what you need, and we&rsquo;ll show the earliest date it can be served.
         </p>
       </header>
-
-      <div className="grid gap-8 sm:grid-cols-2">
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold">In place</h2>
-          <ul className="space-y-2 text-sm text-neutral-600">
-            {built.map((item) => (
-              <li key={item} className="flex gap-2">
-                <span aria-hidden className="text-neutral-400">
-                  &mdash;
-                </span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold">Next</h2>
-          <ul className="space-y-2 text-sm text-neutral-600">
-            {next.map((item) => (
-              <li key={item} className="flex gap-2">
-                <span aria-hidden className="text-neutral-400">
-                  &mdash;
-                </span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-
-      <footer className="border-t border-neutral-200 pt-6 text-sm text-neutral-500">
-        Read <code className="font-mono text-neutral-700">GLOSSARY.md</code> for
-        the language and{" "}
-        <code className="font-mono text-neutral-700">docs/adr/</code> for the
-        decisions.
-      </footer>
-    </main>
+      <Shop
+        cafe={{
+          name: cafe.name,
+          timezone: cafe.timezone,
+          gstBasisPoints: cafe.gstBasisPoints,
+          rules: {
+            deliveryEnabled: cafe.deliveryEnabled,
+            deliveryFeeCents: cafe.deliveryFeeCents,
+            deliveryFreeOverCents: cafe.deliveryFreeOverCents,
+          },
+        }}
+        menu={menu}
+      />
+    </div>
   );
 }
