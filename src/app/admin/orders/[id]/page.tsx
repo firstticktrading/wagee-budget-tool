@@ -7,6 +7,7 @@ import { formatServiceDate, formatSlotTime, quantityLabel } from "@/domain/menu-
 import { formatCents } from "@/domain/money";
 import {
   PAYMENT_STATUS_LABELS,
+  awaitingPayment,
   mayCancelOrder,
   refundableCents,
   statusLabel,
@@ -67,7 +68,9 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">
             <span className="font-mono">{order.reference}</span>{" "}
-            <span className="text-neutral-500">· {statusLabel(order.status, order.fulfilment)}</span>
+            <span className="text-neutral-500">
+              · {awaitingPayment(order) ? "Awaiting payment" : statusLabel(order.status, order.fulfilment)}
+            </span>
           </h1>
           <p className="text-sm text-neutral-600">Placed {when(order.placedAt, timezone)}</p>
         </div>
@@ -76,6 +79,13 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
           {order.fulfilment === "delivery" ? "Delivery" : "Pickup"} · {order.totalServes} servings
         </p>
       </header>
+
+      {awaitingPayment(order) && (
+        <p className="rounded-xl border border-dashed border-neutral-300 p-4 text-sm text-neutral-700">
+          The customer hasn&rsquo;t finished paying by card. If they don&rsquo;t, this order cancels itself
+          and its servings go back to the Slot. Hold off on cooking until it&rsquo;s paid.
+        </p>
+      )}
 
       {order.status === "cancelled" ? (
         <section className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
