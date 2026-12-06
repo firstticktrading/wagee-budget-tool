@@ -1,0 +1,94 @@
+"use client";
+
+import { useActionState } from "react";
+import { moveLabel, statusLabel, type CateringOrderStatus, STATUS_FLOW } from "@/domain/orders";
+import type { FulfilmentMethod } from "@/domain/pricing";
+import { cancelOrderAction, moveOrderAction, type OrderActionState } from "../actions";
+
+const initial: OrderActionState = { error: null, saved: false };
+
+export function MoveButtons({
+  orderId,
+  fulfilment,
+  moves,
+  current,
+}: {
+  orderId: string;
+  fulfilment: FulfilmentMethod;
+  moves: CateringOrderStatus[];
+  current: CateringOrderStatus;
+}) {
+  const [state, action, pending] = useActionState(moveOrderAction, initial);
+  const at = STATUS_FLOW.indexOf(current as (typeof STATUS_FLOW)[number]);
+  const forward = moves.filter((m) => STATUS_FLOW.indexOf(m as (typeof STATUS_FLOW)[number]) > at);
+  const back = moves.filter((m) => STATUS_FLOW.indexOf(m as (typeof STATUS_FLOW)[number]) < at);
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="orderId" value={orderId} />
+      {forward.map((to, i) => (
+        <button
+          key={to}
+          type="submit"
+          name="to"
+          value={to}
+          disabled={pending}
+          className={
+            i === 0
+              ? "rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+              : "rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium disabled:opacity-60"
+          }
+        >
+          {moveLabel(to, fulfilment)}
+        </button>
+      ))}
+      {back.map((to) => (
+        <button
+          key={to}
+          type="submit"
+          name="to"
+          value={to}
+          disabled={pending}
+          className="px-2 py-2 text-sm text-neutral-600 hover:underline disabled:opacity-60"
+        >
+          Undo, back to {statusLabel(to, fulfilment).toLowerCase()}
+        </button>
+      ))}
+      {state.error && <p className="text-sm text-red-700">{state.error}</p>}
+    </form>
+  );
+}
+
+export function CancelForm({ orderId }: { orderId: string }) {
+  const [state, action, pending] = useActionState(cancelOrderAction, initial);
+  return (
+    <details className="rounded-xl border border-neutral-200 p-3">
+      <summary className="cursor-pointer text-sm font-medium text-red-800">Cancel this order</summary>
+      <form action={action} className="mt-3 space-y-2">
+        <input type="hidden" name="orderId" value={orderId} />
+        <label className="block space-y-1 text-sm">
+          <span className="block">Why? This is kept with the order.</span>
+          <input
+            name="reason"
+            required
+            maxLength={500}
+            placeholder="Customer called to cancel"
+            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-base"
+          />
+        </label>
+        <p className="text-sm text-neutral-600">
+          Its servings go back into the Slot straight away. Card money is not refunded by this.
+        </p>
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={pending}
+            className="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+          >
+            {pending ? "Cancelling…" : "Cancel order"}
+          </button>
+          {state.error && <p className="text-sm text-red-700">{state.error}</p>}
+        </div>
+      </form>
+    </details>
+  );
+}

@@ -27,10 +27,13 @@ async function Gate({ children }: { children: ReactNode }) {
     <>
       <header className="border-b border-neutral-200">
         <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-5 py-4">
-          <Link href="/admin/menu" className="text-sm font-semibold">
+          <Link href="/admin/orders" className="text-sm font-semibold">
             Mad Shak&rsquo;s admin
           </Link>
           <nav className="flex items-center gap-4 text-sm text-neutral-600">
+            <Link href="/admin/orders" className="hover:text-neutral-900">
+              Orders
+            </Link>
             <Link href="/admin/menu" className="hover:text-neutral-900">
               Menu
             </Link>
