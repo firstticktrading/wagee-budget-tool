@@ -9,6 +9,7 @@ import { matchDeliverySuburb } from "@/domain/checkout";
 import { earliestServiceDate } from "@/domain/lead-time";
 import { formatServiceDate, formatSlotTime, quantityLabel } from "@/domain/menu-copy";
 import { formatCents } from "@/domain/money";
+import { CHECKOUT_SESSION_MINUTES } from "@/domain/payment";
 import { type DeliveryRules, type FulfilmentMethod, priceOrder } from "@/domain/pricing";
 import {
   type SlotUsage,
@@ -16,7 +17,7 @@ import {
   type UnavailableReason,
   slotAvailability,
 } from "@/domain/slots";
-import { clearCart, useCart, useHydrated } from "../shop/cart-store";
+import { useCart, useHydrated } from "../shop/cart-store";
 
 export type CheckoutCafe = {
   name: string;
@@ -139,8 +140,10 @@ export function CheckoutForm({
         recipients,
       });
       if (result.ok) {
-        clearCart();
-        router.push(`/orders/${result.orderId}`);
+        // Off to Stripe to pay. The Cart stays until payment succeeds, so
+        // going back from Stripe's page leaves it ready to try again.
+        window.location.assign(result.paymentUrl);
+        await new Promise(() => {}); // keep the button busy while the page changes
         return;
       }
       setError(result.error);
@@ -389,15 +392,16 @@ export function CheckoutForm({
           className="flex min-h-12 w-full items-center justify-center rounded-xl bg-neutral-900 px-4 font-medium text-white disabled:bg-neutral-300"
         >
           {pending
-            ? "Placing your order…"
+            ? "Taking you to payment…"
             : chosenSlot
-              ? `Place order · ${formatCents(priced.totalCents)}`
+              ? `Pay by card · ${formatCents(priced.totalCents)}`
               : "Choose a time to continue"}
         </button>
         {chosenSlot ? (
           <p className="text-center text-xs text-neutral-500">
             {fulfilment === "pickup" ? "Pickup" : "Delivery"} {formatServiceDate(chosenSlot.serviceDate)},{" "}
-            {formatSlotTime(chosenSlot.startTime, chosenSlot.endTime)}
+            {formatSlotTime(chosenSlot.startTime, chosenSlot.endTime)}. You&apos;ll pay on Stripe&apos;s secure page, and
+            your time is held for {CHECKOUT_SESSION_MINUTES} minutes while you do.
           </p>
         ) : null}
       </section>
