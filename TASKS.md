@@ -190,6 +190,13 @@ leaving no half-order holding capacity.
 **Done when:** a test-mode payment confirms an order end to end, replaying a
 webhook changes nothing, and an unapproved customer cannot choose invoice.
 
+**Refunds are half built (T15, issue 35).** `refundOrder()` in
+`src/lib/orders/core.ts` does the locking, the limits, `refunded_cents`,
+`payment_status` and the Order Event. It takes a `CardRefunder`: write the Stripe
+one (`stripe.refunds.create` with the idempotency key it is given), add a refund
+action beside `cancelOrderAction`, and a form on `/admin/orders/[id]` where the
+page now says "refund it in Stripe".
+
 **Depends on:** T5.
 
 ---
@@ -310,7 +317,9 @@ QuickBooks. The sync is deliberately manual — read the README.
 
 **Done when:** an invoice totals its lines exactly, GST is the component
 contained in the total rather than added, every line links back to its order or
-receipt, and re-generating never double-bills.
+receipt, and re-generating never double-bills. A cancelled Catering Order
+(`status = 'cancelled'`) never appears on an invoice: staff cancel invoiced
+orders on `/admin/orders` rather than refunding them.
 
 **Depends on:** T9.
 

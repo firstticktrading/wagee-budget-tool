@@ -71,6 +71,12 @@ The short code a Catering Order is known by on the phone and on its Docket, such
 as "MS-1001": the cafe's prefix and a number that counts up per cafe.
 _Avoid_: order number, order ID, confirmation code
 
+**Order Event**:
+One change staff made to a Catering Order, kept with who made it and when: a move
+to another status, a cancellation and its reason, or a refund. Together they are
+the order's history; they are only ever added to, never edited.
+_Avoid_: audit log, activity, timeline entry
+
 **Favourite Order**:
 A named, saved set of Packages an Orderer reuses for a recurring occasion.
 _Avoid_: template, preset, saved cart, standing order

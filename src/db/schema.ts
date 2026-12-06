@@ -1,4 +1,5 @@
 import { ACCOUNT_STATUSES, SPEND_LIMIT_PERIODS } from "../domain/accounts";
+import { CATERING_ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from "../domain/orders";
 import { FULFILMENT_METHODS, PRICING_MODES } from "../domain/pricing";
 import { sql } from "drizzle-orm";
 import {
@@ -46,26 +47,13 @@ export const staffRole = pgEnum("staff_role", ["owner", "manager", "staff"]);
 
 export const pricingMode = pgEnum("pricing_mode", PRICING_MODES);
 
-export const cateringOrderStatus = pgEnum("catering_order_status", [
-  "draft",
-  "pending",
-  "confirmed",
-  "in_production",
-  "ready",
-  "fulfilled",
-  "cancelled",
-]);
+export const cateringOrderStatus = pgEnum("catering_order_status", CATERING_ORDER_STATUSES);
 
 export const fulfilmentMethod = pgEnum("fulfilment_method", FULFILMENT_METHODS);
 
-export const paymentMethod = pgEnum("payment_method", ["card", "invoice"]);
+export const paymentMethod = pgEnum("payment_method", PAYMENT_METHODS);
 
-export const paymentStatus = pgEnum("payment_status", [
-  "unpaid",
-  "deposit_paid",
-  "paid",
-  "refunded",
-]);
+export const paymentStatus = pgEnum("payment_status", PAYMENT_STATUSES);
 
 export const enquiryStatus = pgEnum("enquiry_status", [
   "new",
@@ -523,6 +511,8 @@ export const cateringOrders = pgTable(
      */
     paymentHoldExpiresAt: timestamp("payment_hold_expires_at", { withTimezone: true }),
     depositCents: integer("deposit_cents").notNull().default(0),
+    /** Card money given back so far, across every refund. Never more than was taken. */
+    refundedCents: integer("refunded_cents").notNull().default(0),
 
     /** From the customer. */
     notes: text("notes"),
@@ -532,6 +522,8 @@ export const cateringOrders = pgTable(
     placedAt: timestamp("placed_at", { withTimezone: true }).notNull().defaultNow(),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    /** Why staff cancelled it. The Order Event holds who and when. */
+    cancellationReason: text("cancellation_reason"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -572,6 +564,36 @@ export const cateringOrderItems = pgTable(
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (t) => [index("catering_order_items_order_idx").on(t.orderId, t.sortOrder)],
+);
+
+/**
+ * Order Event: one change staff made to a Catering Order, with who made it and
+ * when. A status move sets fromStatus and toStatus; a cancellation is a move to
+ * "cancelled" with its reason in note; a refund sets refundCents. Rows are only
+ * ever added, so they read as the order's history.
+ */
+export const cateringOrderEvents = pgTable(
+  "catering_order_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cafeId: uuid("cafe_id")
+      .notNull()
+      .references(() => cafes.id, { onDelete: "cascade" }),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => cateringOrders.id, { onDelete: "cascade" }),
+    staffUserId: uuid("staff_user_id").references(() => staffUsers.id, { onDelete: "set null" }),
+
+    fromStatus: cateringOrderStatus("from_status"),
+    toStatus: cateringOrderStatus("to_status"),
+    refundCents: integer("refund_cents"),
+    /** The payment provider's id for a refund, so it can be found there. */
+    refundReference: text("refund_reference"),
+    note: text("note"),
+
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("catering_order_events_order_idx").on(t.orderId, t.createdAt)],
 );
 
 // ---------------------------------------------------------------------------
