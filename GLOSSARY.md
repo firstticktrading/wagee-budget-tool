@@ -22,6 +22,12 @@ An Orderer the Account has approved to order on its behalf and charge to its
 invoice, within any Spend Limit the Account sets.
 _Avoid_: whitelisted user, permitted user, member
 
+**Account Admin**:
+An Authorised Orderer who decides which of the Account's people are Authorised
+Orderers and sets their Spend Limits. Whoever applies for the Account is its first.
+Only the cafe approves an Account or makes it an Invoiced Account.
+_Avoid_: account owner, manager, super user
+
 **Account Charge**:
 A purchase billed to an Account's invoice rather than paid for at the time.
 _Avoid_: tab, house account, on-account purchase
