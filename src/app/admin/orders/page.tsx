@@ -11,6 +11,7 @@ import {
   PAYMENT_STATUS_LABELS,
   STATUS_FILTERS,
   STATUS_FILTER_LABELS,
+  awaitingPayment,
   parseOrderFilters,
   statusLabel,
   type CateringOrderStatus,
@@ -155,9 +156,15 @@ async function OrderList({ searchParams }: { searchParams: SearchParams }) {
                     <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-700">
                       {o.paymentMethod === "invoice" ? "Invoice" : PAYMENT_STATUS_LABELS[o.paymentStatus]}
                     </span>
-                    <span className={`rounded px-1.5 py-0.5 text-xs ${STATUS_STYLES[o.status] ?? ""}`}>
-                      {statusLabel(o.status, o.fulfilment)}
-                    </span>
+                    {awaitingPayment(o) ? (
+                      <span className="rounded border border-dashed border-neutral-400 px-1.5 py-0.5 text-xs text-neutral-600">
+                        Awaiting payment
+                      </span>
+                    ) : (
+                      <span className={`rounded px-1.5 py-0.5 text-xs ${STATUS_STYLES[o.status] ?? ""}`}>
+                        {statusLabel(o.status, o.fulfilment)}
+                      </span>
+                    )}
                   </span>
                 </Link>
               </li>
