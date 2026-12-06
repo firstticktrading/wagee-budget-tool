@@ -201,7 +201,18 @@ page now says "refund it in Stripe".
 
 ---
 
-## T7 — Transactional email
+## T7 — Transactional email — DONE (quote email waits for T8)
+
+When a card payment lands, the webhook and the customer's return to
+`/orders/[id]` both call `sendOrderEmails()` (`src/lib/orders/emails.ts`): the
+Order Confirmation to the customer, the New Order Alert to the cafe's email from
+`/admin/settings`. Each email is stamped on the order before sending
+(`confirmation_emailed_at`, `cafe_alert_emailed_at`), so it goes once however
+many times Stripe retries; a failed send clears the stamp so the next call
+retries it, and never touches the order. The copy is `src/domain/order-emails.ts`.
+Sending goes through `getMailer()` in `src/lib/email.ts`; without
+`RESEND_API_KEY`, outside production, emails print to the server log. T8 should
+add its quote email the same way.
 
 **Do:** Resend for order confirmation to the customer, new-order alert to the
 cafe, and the quote email in T8. Plain, legible HTML with a text fallback. All
