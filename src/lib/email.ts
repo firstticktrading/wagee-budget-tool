@@ -78,12 +78,16 @@ export function escapeHtml(value: string) {
 
 /** A test deploy that shows sign-in links on screen. See sendSignInLink. */
 export function testSiteCodeEnabled(): boolean {
-  return !process.env.RESEND_API_KEY && (process.env.TEST_SITE_CODE ?? "").length > 0;
+  return !process.env.RESEND_API_KEY && (process.env.TEST_SITE_CODE ?? "").trim().length > 0;
 }
 
-/** Constant-time check of the code typed on the sign-in form. */
-export function testSiteCodeMatches(typed: string): boolean {
-  const expected = process.env.TEST_SITE_CODE ?? "";
+/**
+ * Constant-time check of the code typed on the sign-in form. Spaces at either
+ * end are ignored on both sides, since a copied code often picks some up.
+ */
+export function testSiteCodeMatches(typedRaw: string): boolean {
+  const typed = typedRaw.trim();
+  const expected = (process.env.TEST_SITE_CODE ?? "").trim();
   if (!testSiteCodeEnabled() || typed.length !== expected.length) return false;
   let diff = 0;
   for (let i = 0; i < expected.length; i++) diff |= typed.charCodeAt(i) ^ expected.charCodeAt(i);
