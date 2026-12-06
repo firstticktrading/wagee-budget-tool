@@ -1,28 +1,49 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { connection } from "next/server";
+import { Suspense, type ReactNode } from "react";
+import { requireStaff } from "@/lib/auth/session";
+import { signOut } from "../signin/actions";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-full flex-col">
+      <Suspense fallback={<p className="px-5 py-8 text-sm text-neutral-500">Loading…</p>}>
+        <Gate>{children}</Gate>
+      </Suspense>
+    </div>
+  );
+}
+
+/**
+ * Nothing under /admin renders for anyone but signed-in staff. The session is
+ * read here, inside the boundary, so the layout itself stays prerenderable.
+ * Server actions check again for themselves: see requireStaff.
+ */
+async function Gate({ children }: { children: ReactNode }) {
+  await connection();
+  const staff = await requireStaff();
+
+  return (
+    <>
       <header className="border-b border-neutral-200">
         <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-5 py-4">
           <Link href="/admin/menu" className="text-sm font-semibold">
             Mad Shak&rsquo;s admin
           </Link>
-          <nav className="flex gap-4 text-sm text-neutral-600">
+          <nav className="flex items-center gap-4 text-sm text-neutral-600">
             <Link href="/admin/menu" className="hover:text-neutral-900">
               Menu
             </Link>
+            <span className="text-neutral-400">{staff.name}</span>
+            <form action={signOut}>
+              <button type="submit" className="hover:text-neutral-900">
+                Sign out
+              </button>
+            </form>
           </nav>
         </div>
       </header>
-
-      <p className="border-b border-amber-300 bg-amber-50 px-5 py-2 text-center text-xs text-amber-900">
-        Anyone who can reach this page can edit the menu. Sign-in is task T1 and is
-        not built yet &mdash; do not put this on the internet until it is.
-      </p>
-
       <div className="mx-auto w-full max-w-4xl flex-1 px-5 py-8">{children}</div>
-    </div>
+    </>
   );
 }
