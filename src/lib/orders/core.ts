@@ -73,6 +73,7 @@ export async function listOrders(
       fulfilment: cateringOrders.fulfilment,
       paymentMethod: cateringOrders.paymentMethod,
       paymentStatus: cateringOrders.paymentStatus,
+      paymentHoldExpiresAt: cateringOrders.paymentHoldExpiresAt,
       totalCents: cateringOrders.totalCents,
       totalServes: cateringOrders.totalServes,
       customerName: cateringOrders.customerName,
