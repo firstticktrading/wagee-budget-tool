@@ -46,7 +46,14 @@ until its parent is merged.
 
 ---
 
-## T1 — Magic-link sign in
+## T1 — Magic-link sign in — DONE
+
+Built by hand rather than with Auth.js: v5 is still beta and wants its own user
+and account tables, where ours already has two kinds of person. Sign-in Links and
+Sessions are in `src/db/schema.ts`; the logic is `src/lib/auth/core.ts`, the
+cookie side `src/lib/auth/session.ts`. Every admin page and **every admin server
+action** must call `requireStaff()` — a server action is a public endpoint. Scope
+every Orderer query by `requireOrderer().accountId`. Do not rebuild this.
 
 **Why:** every admin screen and every corporate account needs to know who is
 asking. Office managers will not keep passwords; a link in an email is the

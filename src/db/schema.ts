@@ -1,6 +1,8 @@
 import { FULFILMENT_METHODS, PRICING_MODES } from "../domain/pricing";
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -162,6 +164,62 @@ export const staffUsers = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("staff_users_email_unique").on(t.cafeId, t.email)],
+);
+
+// ---------------------------------------------------------------------------
+// Signing in
+// ---------------------------------------------------------------------------
+
+/**
+ * Sign-in Link: the single-use, short-lived link emailed to someone who wants
+ * to sign in. Only a hash of the token is stored, so a database leak cannot be
+ * replayed. Belongs to exactly one person: a staff user or an Orderer.
+ */
+export const signInLinks = pgTable(
+  "sign_in_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cafeId: uuid("cafe_id")
+      .notNull()
+      .references(() => cafes.id, { onDelete: "cascade" }),
+    staffUserId: uuid("staff_user_id").references(() => staffUsers.id, { onDelete: "cascade" }),
+    ordererId: uuid("orderer_id").references(() => orderers.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("sign_in_links_token_unique").on(t.tokenHash),
+    check(
+      "sign_in_links_one_person",
+      sql`(${t.staffUserId} is not null) <> (${t.ordererId} is not null)`,
+    ),
+  ],
+);
+
+/**
+ * Session: a signed-in browser. The cookie holds a random token; only its hash
+ * is stored. A session lives in the database, so it survives a restart and can
+ * be revoked by deleting the row.
+ */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cafeId: uuid("cafe_id")
+      .notNull()
+      .references(() => cafes.id, { onDelete: "cascade" }),
+    staffUserId: uuid("staff_user_id").references(() => staffUsers.id, { onDelete: "cascade" }),
+    ordererId: uuid("orderer_id").references(() => orderers.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("sessions_token_unique").on(t.tokenHash),
+    check("sessions_one_person", sql`(${t.staffUserId} is not null) <> (${t.ordererId} is not null)`),
+  ],
 );
 
 // ---------------------------------------------------------------------------

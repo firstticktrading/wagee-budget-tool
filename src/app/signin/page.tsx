@@ -1,0 +1,37 @@
+import { Suspense } from "react";
+import { SignInForm } from "./form";
+
+export default function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  return (
+    <main className="mx-auto w-full max-w-sm flex-1 px-5 py-16">
+      <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
+      <p className="mt-2 text-sm text-neutral-600">
+        No password. We email you a link that works once.
+      </p>
+      <Suspense>
+        <LinkProblem searchParams={searchParams} />
+      </Suspense>
+      <div className="mt-6">
+        <SignInForm />
+      </div>
+    </main>
+  );
+}
+
+async function LinkProblem({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+  if (error !== "link") return null;
+  return (
+    <p className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+      That link has expired or was already used. Ask for a new one below.
+    </p>
+  );
+}

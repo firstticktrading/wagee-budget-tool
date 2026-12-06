@@ -123,6 +123,18 @@ _Avoid_: packing slip, order slip, ticket
 A printed sticker for one box, carrying its Recipient and any dietary note.
 _Avoid_: name tag, sticker, box label
 
+### Signing in
+
+**Sign-in Link**:
+The single-use link emailed to someone to sign them in, valid for fifteen minutes.
+There are no passwords.
+_Avoid_: magic link, login link, token, one-time link
+
+**Session**:
+A signed-in browser, lasting thirty days or until the person signs out. Staff and
+Orderers each have one; an Orderer's Session only ever opens their own Account.
+_Avoid_: login, cookie, auth
+
 ### Market
 
 **Trade Area**:
