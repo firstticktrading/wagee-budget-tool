@@ -1,0 +1,447 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { placeOrder } from "@/app/checkout/actions";
+import { type MenuPackage, resolveCart } from "@/domain/cart";
+import { matchDeliverySuburb } from "@/domain/checkout";
+import { earliestServiceDate } from "@/domain/lead-time";
+import { formatServiceDate, formatSlotTime, quantityLabel } from "@/domain/menu-copy";
+import { formatCents } from "@/domain/money";
+import { type DeliveryRules, type FulfilmentMethod, priceOrder } from "@/domain/pricing";
+import {
+  type SlotUsage,
+  UNAVAILABLE_MESSAGES,
+  type UnavailableReason,
+  slotAvailability,
+} from "@/domain/slots";
+import { clearCart, useCart, useHydrated } from "../shop/cart-store";
+
+export type CheckoutCafe = {
+  name: string;
+  timezone: string;
+  gstBasisPoints: number;
+  addressLine1: string | null;
+  suburb: string | null;
+  rules: DeliveryRules;
+  deliverySuburbs: string[];
+};
+
+/** A Slot as the picker needs it: plain data, with what is already booked into it. */
+export type CheckoutSlot = {
+  id: string;
+  serviceDate: string;
+  startTime: string;
+  endTime: string;
+  capacityServes: number;
+  maxOrders: number;
+  cutoffAt: string;
+  closed: boolean;
+  usage: SlotUsage;
+};
+
+const subscribeNever = () => () => {};
+
+const input =
+  "min-h-11 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base";
+const sectionTitle = "text-sm font-semibold uppercase tracking-wide text-neutral-500";
+
+export function CheckoutForm({
+  cafe,
+  menu,
+  slots,
+}: {
+  cafe: CheckoutCafe;
+  menu: MenuPackage[];
+  slots: CheckoutSlot[];
+}) {
+  const router = useRouter();
+  const hydrated = useHydrated();
+  const cart = useCart();
+  // Whole minutes, so the server render and the first client render agree.
+  const nowMinute = useSyncExternalStore(
+    subscribeNever,
+    () => Math.floor(Date.now() / 60_000),
+    () => null,
+  );
+
+  const [fulfilment, setFulfilment] = useState<FulfilmentMethod>("pickup");
+  const [slotId, setSlotId] = useState<string | null>(null);
+  const [recipients, setRecipients] = useState<Record<string, string>>({});
+  const [delivery, setDelivery] = useState({ addressLine1: "", suburb: "", postcode: "", instructions: "" });
+  const [contact, setContact] = useState({ name: "", email: "", phone: "" });
+  const [notes, setNotes] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const { lines, dropped } = useMemo(() => resolveCart(cart, menu), [cart, menu]);
+  const priced = priceOrder({ lines, fulfilment, rules: cafe.rules, gstBasisPoints: cafe.gstBasisPoints });
+
+  const now = nowMinute === null ? null : new Date(nowMinute * 60_000);
+  const earliest = now && lines.length > 0 ? earliestServiceDate(lines, now, cafe.timezone) : null;
+
+  const availability = useMemo(() => {
+    const map = new Map<string, { available: boolean; reason: UnavailableReason | null }>();
+    if (!now || !earliest) return map;
+    for (const s of slots) {
+      map.set(
+        s.id,
+        slotAvailability({
+          slot: { ...s, cutoffAt: new Date(s.cutoffAt) },
+          usage: s.usage,
+          requiredServes: priced.totalServes,
+          earliestServiceDate: earliest,
+          now,
+        }),
+      );
+    }
+    return map;
+    // `now` is derived from nowMinute; listing it would recompute every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slots, nowMinute, earliest, priced.totalServes]);
+
+  const chosenSlot = slotId && availability.get(slotId)?.available ? slots.find((s) => s.id === slotId) : undefined;
+
+  const byDate = new Map<string, CheckoutSlot[]>();
+  for (const s of slots) byDate.set(s.serviceDate, [...(byDate.get(s.serviceDate) ?? []), s]);
+
+  if (!hydrated) return <p className="text-sm text-neutral-500">Loading your cart…</p>;
+
+  if (lines.length === 0) {
+    return (
+      <div className="space-y-3">
+        <p>{dropped.length > 0 ? "The items in your cart are no longer on the menu." : "Your cart is empty."}</p>
+        <Link href="/" className="underline">
+          Back to the menu
+        </Link>
+      </div>
+    );
+  }
+
+  const suburbOk = fulfilment === "pickup" || matchDeliverySuburb(delivery.suburb, cafe.deliverySuburbs) !== null;
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!chosenSlot) {
+      setError("Choose a time for your order.");
+      return;
+    }
+    startTransition(async () => {
+      const result = await placeOrder({
+        cart,
+        slotId: chosenSlot.id,
+        fulfilment,
+        delivery: fulfilment === "delivery" ? delivery : null,
+        contact,
+        notes,
+        recipients,
+      });
+      if (result.ok) {
+        clearCart();
+        router.push(`/orders/${result.orderId}`);
+        return;
+      }
+      setError(result.error);
+      if (result.slotReason) {
+        // Someone else may have just taken the room: fetch fresh Slot usage.
+        setSlotId(null);
+        router.refresh();
+      }
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-10 pb-10">
+      {dropped.length > 0 ? (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Something in your cart is no longer on the menu and has been left out.
+        </p>
+      ) : null}
+
+      <section className="space-y-3">
+        <h2 className={sectionTitle}>Your order</h2>
+        <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+          {lines.map((line) => (
+            <li key={line.key} className="space-y-2 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium">{line.name}</p>
+                  {line.choiceName ? <p className="text-sm text-neutral-600">{line.choiceName}</p> : null}
+                  <p className="text-sm text-neutral-500">{quantityLabel(line.mode, line.quantity)}</p>
+                </div>
+                <p className="shrink-0 text-sm">{formatCents(line.unitPriceCents * line.quantity)}</p>
+              </div>
+              <details className="text-sm">
+                <summary className="cursor-pointer text-neutral-600 underline">
+                  Add names for the labels (optional)
+                </summary>
+                <label className="mt-2 block">
+                  <span className="mb-1 block text-neutral-600">
+                    One name per line. Each name gets its own labelled box.
+                  </span>
+                  <textarea
+                    rows={3}
+                    value={recipients[line.key] ?? ""}
+                    onChange={(e) => setRecipients({ ...recipients, [line.key]: e.target.value })}
+                    className={`${input} py-2`}
+                  />
+                </label>
+              </details>
+            </li>
+          ))}
+        </ul>
+        <Link href="/" className="inline-block text-sm underline">
+          Change items
+        </Link>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className={sectionTitle}>Pickup or delivery</h2>
+        <div className="grid grid-cols-2 gap-3">
+          <Choice checked={fulfilment === "pickup"} onChange={() => setFulfilment("pickup")} name="fulfilment">
+            <span className="font-medium">Pickup</span>
+            <span className="block text-sm text-neutral-600">
+              {[cafe.addressLine1, cafe.suburb].filter(Boolean).join(", ") || cafe.name}
+            </span>
+          </Choice>
+          {cafe.rules.deliveryEnabled ? (
+            <Choice checked={fulfilment === "delivery"} onChange={() => setFulfilment("delivery")} name="fulfilment">
+              <span className="font-medium">Delivery</span>
+              <span className="block text-sm text-neutral-600">
+                {formatCents(cafe.rules.deliveryFeeCents)}, free over{" "}
+                {formatCents(cafe.rules.deliveryFreeOverCents)}
+              </span>
+            </Choice>
+          ) : null}
+        </div>
+
+        {fulfilment === "delivery" ? (
+          <div className="space-y-3">
+            <Field label="Street address">
+              <input
+                required
+                autoComplete="street-address"
+                value={delivery.addressLine1}
+                onChange={(e) => setDelivery({ ...delivery, addressLine1: e.target.value })}
+                className={input}
+              />
+            </Field>
+            <div className="grid grid-cols-[2fr_1fr] gap-3">
+              <Field label="Suburb">
+                <select
+                  required
+                  value={delivery.suburb}
+                  onChange={(e) => setDelivery({ ...delivery, suburb: e.target.value })}
+                  className={input}
+                >
+                  <option value="">Choose&hellip;</option>
+                  {cafe.deliverySuburbs.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Postcode">
+                <input
+                  required
+                  inputMode="numeric"
+                  pattern="\d{4}"
+                  autoComplete="postal-code"
+                  value={delivery.postcode}
+                  onChange={(e) => setDelivery({ ...delivery, postcode: e.target.value })}
+                  className={input}
+                />
+              </Field>
+            </div>
+            <p className="text-xs text-neutral-500">
+              We deliver to {cafe.deliverySuburbs.join(", ")}. Somewhere else? Choose pickup, or
+              get in touch.
+            </p>
+            <Field label="Delivery instructions (optional)">
+              <input
+                value={delivery.instructions}
+                onChange={(e) => setDelivery({ ...delivery, instructions: e.target.value })}
+                placeholder="Loading dock at the back, ask for reception"
+                className={input}
+              />
+            </Field>
+          </div>
+        ) : null}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className={sectionTitle}>When</h2>
+        {earliest ? (
+          <p className="text-sm text-neutral-600">
+            The earliest we can serve this order is {formatServiceDate(earliest)}.
+          </p>
+        ) : null}
+        <div className="space-y-4">
+          {[...byDate.entries()].map(([date, daySlots]) => (
+            <fieldset key={date} className="space-y-2">
+              <legend className="text-sm font-medium">{formatServiceDate(date)}</legend>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {daySlots.map((s) => {
+                  const a = availability.get(s.id);
+                  const available = a?.available ?? false;
+                  return (
+                    <label
+                      key={s.id}
+                      className={`flex min-h-12 cursor-pointer flex-col justify-center rounded-lg border px-3 py-2 text-sm ${
+                        slotId === s.id && available
+                          ? "border-neutral-900 bg-neutral-900 text-white"
+                          : available
+                            ? "border-neutral-300"
+                            : "cursor-not-allowed border-neutral-200 bg-neutral-50 text-neutral-400"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="slot"
+                        value={s.id}
+                        disabled={!available}
+                        checked={slotId === s.id}
+                        onChange={() => setSlotId(s.id)}
+                        className="sr-only"
+                      />
+                      <span className="font-medium">{formatSlotTime(s.startTime, s.endTime)}</span>
+                      {!available && a?.reason ? <span>{UNAVAILABLE_MESSAGES[a.reason]}</span> : null}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ))}
+          {slots.length === 0 ? (
+            <p className="text-sm text-neutral-600">No times are open for ordering yet. Please call us.</p>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className={sectionTitle}>Your details</h2>
+        <Field label="Name">
+          <input
+            required
+            autoComplete="name"
+            value={contact.name}
+            onChange={(e) => setContact({ ...contact, name: e.target.value })}
+            className={input}
+          />
+        </Field>
+        <Field label="Email">
+          <input
+            required
+            type="email"
+            autoComplete="email"
+            value={contact.email}
+            onChange={(e) => setContact({ ...contact, email: e.target.value })}
+            className={input}
+          />
+        </Field>
+        <Field label="Phone on the day">
+          <input
+            required
+            type="tel"
+            autoComplete="tel"
+            value={contact.phone}
+            onChange={(e) => setContact({ ...contact, phone: e.target.value })}
+            className={input}
+          />
+        </Field>
+        <Field label="Notes for the kitchen (optional)">
+          <textarea
+            rows={3}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Allergies, dietary needs, anything we should know"
+            className={`${input} py-2`}
+          />
+        </Field>
+      </section>
+
+      <section className="space-y-3">
+        <dl className="space-y-1 text-sm">
+          <Row label="Subtotal" value={formatCents(priced.subtotalCents)} />
+          {fulfilment === "delivery" ? (
+            <Row
+              label="Delivery"
+              value={priced.deliveryFeeCents === 0 ? "Free" : formatCents(priced.deliveryFeeCents)}
+            />
+          ) : null}
+          <Row label="Total" value={formatCents(priced.totalCents)} strong />
+          <Row label="Includes GST" value={formatCents(priced.gstCents)} muted />
+          {priced.totalServes > 0 ? <Row label="Feeds" value={`about ${priced.totalServes}`} muted /> : null}
+        </dl>
+
+        {error ? (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+            {error}
+          </p>
+        ) : null}
+
+        <button
+          type="submit"
+          disabled={pending || !chosenSlot || !suburbOk}
+          className="flex min-h-12 w-full items-center justify-center rounded-xl bg-neutral-900 px-4 font-medium text-white disabled:bg-neutral-300"
+        >
+          {pending
+            ? "Placing your order…"
+            : chosenSlot
+              ? `Place order · ${formatCents(priced.totalCents)}`
+              : "Choose a time to continue"}
+        </button>
+        {chosenSlot ? (
+          <p className="text-center text-xs text-neutral-500">
+            {fulfilment === "pickup" ? "Pickup" : "Delivery"} {formatServiceDate(chosenSlot.serviceDate)},{" "}
+            {formatSlotTime(chosenSlot.startTime, chosenSlot.endTime)}
+          </p>
+        ) : null}
+      </section>
+    </form>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block text-sm">
+      <span className="mb-1 block text-neutral-600">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function Choice({
+  checked,
+  onChange,
+  name,
+  children,
+}: {
+  checked: boolean;
+  onChange: () => void;
+  name: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label
+      className={`block cursor-pointer rounded-xl border p-4 ${
+        checked ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-300"
+      }`}
+    >
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
+      {children}
+    </label>
+  );
+}
+
+function Row({ label, value, strong, muted }: { label: string; value: string; strong?: boolean; muted?: boolean }) {
+  return (
+    <div className={`flex justify-between ${strong ? "font-semibold" : ""} ${muted ? "text-neutral-500" : ""}`}>
+      <dt className={strong || muted ? "" : "text-neutral-600"}>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}

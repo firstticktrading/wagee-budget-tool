@@ -66,6 +66,11 @@ The Packages, Choices and quantities a visitor has gathered before checkout. It
 holds no prices or names of its own: those are read from the live menu each time.
 _Avoid_: basket, bag, trolley
 
+**Reference**:
+The short code a Catering Order is known by on the phone and on its Docket, such
+as "MS-1001": the cafe's prefix and a number that counts up per cafe.
+_Avoid_: order number, order ID, confirmation code
+
 **Favourite Order**:
 A named, saved set of Packages an Orderer reuses for a recurring occasion.
 _Avoid_: template, preset, saved cart, standing order
