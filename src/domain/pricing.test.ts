@@ -9,6 +9,7 @@ import {
   lineServes,
   lineTotalCents,
   priceOrder,
+  unitPriceCents,
 } from "./pricing";
 
 const rules: DeliveryRules = {
@@ -152,5 +153,17 @@ describe("priceOrder", () => {
       gstCents: 0,
       totalServes: 0,
     });
+  });
+});
+
+describe("unitPriceCents", () => {
+  it("adds a Choice's signed difference to the Package price", () => {
+    expect(unitPriceCents(1300, 250)).toBe(1550);
+    expect(unitPriceCents(1300, -100)).toBe(1200);
+    expect(unitPriceCents(1300)).toBe(1300);
+  });
+
+  it("never goes below zero", () => {
+    expect(unitPriceCents(100, -500)).toBe(0);
   });
 });

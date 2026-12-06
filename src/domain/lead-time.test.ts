@@ -5,6 +5,7 @@ import {
   localDateString,
   requiredLeadTimeDays,
   zonedWallTimeToUtc,
+  leadTimeDrivers,
 } from "./lead-time";
 
 const MELBOURNE = "Australia/Melbourne";
@@ -87,5 +88,20 @@ describe("zonedWallTimeToUtc", () => {
     expect(zonedWallTimeToUtc("2026-12-08", "11:00:00", "UTC").toISOString()).toBe(
       "2026-12-08T11:00:00.000Z",
     );
+  });
+});
+
+describe("leadTimeDrivers", () => {
+  it("names the lines that force the longer wait", () => {
+    const lines = [
+      { name: "Sandwich", leadTimeDays: 1 },
+      { name: "Lamb", leadTimeDays: 3 },
+    ];
+    expect(leadTimeDrivers(lines).map((l) => l.name)).toEqual(["Lamb"]);
+  });
+
+  it("names nothing when every line asks for the same notice", () => {
+    expect(leadTimeDrivers([{ leadTimeDays: 2 }, { leadTimeDays: 2 }])).toEqual([]);
+    expect(leadTimeDrivers([])).toEqual([]);
   });
 });
