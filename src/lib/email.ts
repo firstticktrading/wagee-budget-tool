@@ -7,10 +7,10 @@ import { Resend } from "resend";
  * With no RESEND_API_KEY, outside production, the link is printed to the server
  * log so you can sign in on your own machine without an email provider.
  *
- * With no RESEND_API_KEY and SHOW_SIGN_IN_LINKS=true, it returns "show": the
- * caller puts the link on screen. That is for a private test deploy before
- * email is set up, and lets anyone who knows a staff email sign in as them, so
- * it must never be set on the real site.
+ * With no RESEND_API_KEY and a TEST_SITE_CODE set, it returns "show": the
+ * caller may put the link on screen, but only to someone who also typed that
+ * code (see testSiteCodeMatches). That is for a private test deploy before
+ * email is set up, and must never be set on the real site.
  */
 export async function sendSignInLink(
   to: string,
@@ -20,7 +20,7 @@ export async function sendSignInLink(
   const key = process.env.RESEND_API_KEY;
 
   if (!key) {
-    if (process.env.SHOW_SIGN_IN_LINKS === "true") return "show";
+    if (testSiteCodeEnabled()) return "show";
     if (process.env.NODE_ENV === "production") {
       throw new Error("RESEND_API_KEY is not set, so sign-in emails cannot be sent.");
     }
@@ -44,4 +44,18 @@ export async function sendSignInLink(
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+/** A test deploy that shows sign-in links on screen. See sendSignInLink. */
+export function testSiteCodeEnabled(): boolean {
+  return !process.env.RESEND_API_KEY && (process.env.TEST_SITE_CODE ?? "").length > 0;
+}
+
+/** Constant-time check of the code typed on the sign-in form. */
+export function testSiteCodeMatches(typed: string): boolean {
+  const expected = process.env.TEST_SITE_CODE ?? "";
+  if (!testSiteCodeEnabled() || typed.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= typed.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
 }

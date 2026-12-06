@@ -5,7 +5,7 @@ import { requestSignIn, type RequestState } from "./actions";
 
 const initial: RequestState = { sent: false, error: null };
 
-export function SignInForm() {
+export function SignInForm({ askTestSiteCode = false }: { askTestSiteCode?: boolean }) {
   const [state, action, pending] = useActionState(requestSignIn, initial);
 
   if (state.sent && state.previewLink) {
@@ -47,6 +47,20 @@ export function SignInForm() {
         autoComplete="email"
         className="w-full rounded-md border border-neutral-300 px-3 py-2 text-base"
       />
+      {askTestSiteCode && (
+        <>
+          <label className="block text-sm font-medium" htmlFor="testSiteCode">
+            Test site code
+          </label>
+          <input
+            id="testSiteCode"
+            name="testSiteCode"
+            type="password"
+            autoComplete="off"
+            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-base"
+          />
+        </>
+      )}
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
       <button
         type="submit"

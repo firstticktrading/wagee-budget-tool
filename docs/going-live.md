@@ -28,7 +28,7 @@ costs money: Vercel's Hobby plan and Neon's Free plan are both free.
 
    | Key | Value |
    | --- | --- |
-   | `SHOW_SIGN_IN_LINKS` | `true` |
+   | `TEST_SITE_CODE` | a long code only you know, such as four random words: `marble-kettle-orbit-cushion` (make up your own) |
 
 4. Click **Deploy**. **This first deploy fails, and that is expected**: the
    site has no database yet. The error says
@@ -58,15 +58,18 @@ and 60 days of delivery slots. Later deploys never wipe anything.
 ### 5. Sign in as the cafe
 
 1. On the test site, go to `/signin` (add it to the end of the address).
-2. Type `madshakscafe@gmail.com`, the one staff login the menu comes with.
+2. Type `madshakscafe@gmail.com`, the one staff login the menu comes with,
+   and your `TEST_SITE_CODE` in the **Test site code** box.
 3. Because email is not set up, the link appears on the screen. Click
    **Open sign-in link**, then the button on the next page.
 
 You are now in `/admin`.
 
-**Keep the address to yourself.** With `SHOW_SIGN_IN_LINKS` on, anyone who
-has the address and knows the staff email can get into the admin. It holds
-only test data, but do not post the link anywhere public.
+**How safe is this?** The menu and checkout are public, like the real site
+will be. The admin is not: without the code, the sign-in page shows the
+usual "a link is on its way" and nothing else. The one risk is someone
+guessing the code, which is why it should be long. Treat it like a password,
+and remove `TEST_SITE_CODE` before the real launch.
 
 ### 6. Optional: let test card payments through
 
