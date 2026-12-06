@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { requireStaff } from "@/lib/auth/session";
+import { getCurrentCafe } from "@/lib/cafe";
 import { signOut } from "../signin/actions";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -21,14 +22,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
  */
 async function Gate({ children }: { children: ReactNode }) {
   await connection();
-  const staff = await requireStaff();
+  const [staff, cafe] = await Promise.all([requireStaff(), getCurrentCafe()]);
 
   return (
     <>
       <header className="border-b border-neutral-200">
         <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-5 py-4">
           <Link href="/admin/orders" className="text-sm font-semibold">
-            Mad Shak&rsquo;s admin
+            {cafe.name} admin
           </Link>
           <nav className="flex items-center gap-4 text-sm text-neutral-600">
             <Link href="/admin/orders" className="hover:text-neutral-900">
@@ -39,6 +40,9 @@ async function Gate({ children }: { children: ReactNode }) {
             </Link>
             <Link href="/admin/accounts" className="hover:text-neutral-900">
               Accounts
+            </Link>
+            <Link href="/admin/settings" className="hover:text-neutral-900">
+              Settings
             </Link>
             <span className="text-neutral-400">{staff.name}</span>
             <form action={signOut}>

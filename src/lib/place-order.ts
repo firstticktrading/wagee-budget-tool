@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { cafes, cateringOrderItems, cateringOrders, slots } from "@/db/schema";
 import { resolveCart } from "@/domain/cart";
@@ -13,6 +13,7 @@ import {
   parseRecipientNames,
 } from "@/domain/checkout";
 import { earliestServiceDate } from "@/domain/lead-time";
+import { paymentHoldExpiry } from "@/domain/payment";
 import { priceOrder } from "@/domain/pricing";
 import { type SlotUsage, type UnavailableReason, slotAvailability } from "@/domain/slots";
 import { loadMenu } from "./menu";
@@ -29,10 +30,15 @@ export type PlaceOrderResult =
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-/** Servings and order count already committed to each Slot. */
+/**
+ * Servings and order count already committed to each Slot. A card order that
+ * is still waiting for payment counts only until its Payment Hold lapses, so an
+ * abandoned checkout cannot keep the room even if Stripe's word of it is lost.
+ */
 export async function slotUsage(
   db: Pick<Db, "select">,
   slotIds: string[],
+  now: Date = new Date(),
 ): Promise<Map<string, SlotUsage>> {
   const usage = new Map<string, SlotUsage>();
   if (slotIds.length === 0) return usage;
@@ -48,6 +54,7 @@ export async function slotUsage(
       and(
         inArray(cateringOrders.slotId, slotIds),
         inArray(cateringOrders.status, [...CAPACITY_HOLDING_STATUSES]),
+        or(isNull(cateringOrders.paymentHoldExpiresAt), gt(cateringOrders.paymentHoldExpiresAt, now)),
       ),
     )
     .groupBy(cateringOrders.slotId);
@@ -110,7 +117,7 @@ export async function placeCateringOrder(
       .for("update");
     if (!slot) return { ok: false, error: "That time is no longer offered.", slotReason: "closed" };
 
-    const usage = (await slotUsage(tx, [slot.id])).get(slot.id) ?? { servesBooked: 0, orderCount: 0 };
+    const usage = (await slotUsage(tx, [slot.id], now)).get(slot.id) ?? { servesBooked: 0, orderCount: 0 };
     const availability = slotAvailability({
       slot,
       usage,
@@ -155,6 +162,11 @@ export async function placeCateringOrder(
         gstCents: priced.gstCents,
         totalServes: priced.totalServes,
         notes: input.notes,
+        // Checkout takes card only. Invoice is for an Invoiced Account and is
+        // never something the form can ask for.
+        paymentMethod: "card",
+        paymentStatus: "unpaid",
+        paymentHoldExpiresAt: paymentHoldExpiry(now),
         placedAt: now,
         updatedAt: now,
       })

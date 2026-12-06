@@ -19,8 +19,15 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1796547167800,
-      "tag": "0002_staff_orders",
+      "when": 1796547138879,
+      "tag": "0002_stripe_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796548359058,
+      "tag": "0003_staff_orders",
       "breakpoints": true
     }
   ]

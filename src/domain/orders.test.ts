@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  awaitingPayment,
   mayCancelOrder,
   mayMoveOrder,
   parseOrderFilters,
@@ -99,5 +100,14 @@ describe("parseOrderFilters", () => {
     expect(statusesFor("all")).toContain("cancelled");
     expect(statusesFor("all")).not.toContain("draft");
     expect(statusesFor("ready")).toEqual(["ready"]);
+  });
+});
+
+describe("awaitingPayment", () => {
+  it("is a pending order still in its Payment Hold", () => {
+    const hold = new Date();
+    expect(awaitingPayment({ status: "pending", paymentHoldExpiresAt: hold })).toBe(true);
+    expect(awaitingPayment({ status: "pending", paymentHoldExpiresAt: null })).toBe(false);
+    expect(awaitingPayment({ status: "cancelled", paymentHoldExpiresAt: hold })).toBe(false);
   });
 });

@@ -48,6 +48,18 @@ export function statusLabel(status: CateringOrderStatus, fulfilment?: Fulfilment
   return STATUS_LABELS[status];
 }
 
+/**
+ * A card order whose customer is still on the payment page, or walked away
+ * from it and has not been swept up yet: it is in its Payment Hold, so the
+ * kitchen should not start on it.
+ */
+export function awaitingPayment(order: {
+  status: CateringOrderStatus;
+  paymentHoldExpiresAt: Date | null;
+}): boolean {
+  return order.status === "pending" && order.paymentHoldExpiresAt !== null;
+}
+
 /** The button that moves an order into a status. */
 export function moveLabel(to: CateringOrderStatus, fulfilment: FulfilmentMethod): string {
   switch (to) {

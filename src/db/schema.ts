@@ -503,6 +503,13 @@ export const cateringOrders = pgTable(
     paymentMethod: paymentMethod("payment_method").notNull().default("card"),
     paymentStatus: paymentStatus("payment_status").notNull().default("unpaid"),
     stripePaymentIntentId: text("stripe_payment_intent_id"),
+    /** The Stripe Checkout Session the customer was sent to pay on. */
+    stripeCheckoutSessionId: text("stripe_checkout_session_id"),
+    /**
+     * When the order's Payment Hold on its Slot lapses. Set while a card order
+     * waits for payment, cleared once paid; null means the hold does not apply.
+     */
+    paymentHoldExpiresAt: timestamp("payment_hold_expires_at", { withTimezone: true }),
     depositCents: integer("deposit_cents").notNull().default(0),
     /** Card money given back so far, across every refund. Never more than was taken. */
     refundedCents: integer("refunded_cents").notNull().default(0),
@@ -523,6 +530,7 @@ export const cateringOrders = pgTable(
     uniqueIndex("catering_orders_reference_unique").on(t.cafeId, t.reference),
     index("catering_orders_slot_idx").on(t.slotId, t.status),
     index("catering_orders_account_idx").on(t.accountId, t.placedAt),
+    uniqueIndex("catering_orders_checkout_session_unique").on(t.stripeCheckoutSessionId),
   ],
 );
 

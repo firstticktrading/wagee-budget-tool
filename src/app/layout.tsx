@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 
+// The cafe's name lives in the database (ADR 0001), so pages that know the
+// cafe set their own title. This is only the fallback.
 export const metadata: Metadata = {
-  title: "Mad Shak's Catering",
-  description:
-    "Corporate catering and accounts for Mad Shak's, 56 Letcon Drive, Bangholme.",
+  title: "Catering",
+  description: "Corporate catering and accounts.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
