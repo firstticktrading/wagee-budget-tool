@@ -524,6 +524,14 @@ export const cateringOrders = pgTable(
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     /** Why staff cancelled it. The Order Event holds who and when. */
     cancellationReason: text("cancellation_reason"),
+    /**
+     * When the Order Confirmation email went to the customer, and when the
+     * New Order Alert went to the cafe. Set before sending so a duplicate
+     * webhook cannot send twice; cleared again if the send fails, so the next
+     * attempt retries it.
+     */
+    confirmationEmailedAt: timestamp("confirmation_emailed_at", { withTimezone: true }),
+    cafeAlertEmailedAt: timestamp("cafe_alert_emailed_at", { withTimezone: true }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

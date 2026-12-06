@@ -29,6 +29,13 @@
       "when": 1796548153550,
       "tag": "0003_staff_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796549372999,
+      "tag": "0004_order_emails",
+      "breakpoints": true
     }
   ]
 }

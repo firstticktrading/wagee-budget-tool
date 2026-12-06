@@ -1,7 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { cateringOrderItems, cateringOrders, slots } from "@/db/schema";
@@ -9,6 +9,8 @@ import { formatServiceDate, formatSlotTime, quantityLabel } from "@/domain/menu-
 import { formatCents } from "@/domain/money";
 import { ClearCart } from "@/components/checkout/clear-cart";
 import { getCurrentCafe } from "@/lib/cafe";
+import { getMailer } from "@/lib/email";
+import { sendOrderEmails } from "@/lib/orders/emails";
 import { confirmPaidOrder } from "@/lib/payments/core";
 import { getStripe, stripeGateway } from "@/lib/payments/stripe-gateway";
 
@@ -43,7 +45,14 @@ async function OrderConfirmation({ params, searchParams }: { params: Params; sea
 
   // Back from Stripe before its webhook has landed: ask Stripe directly, so
   // the customer sees their order confirmed rather than "waiting".
-  if (typeof sessionId === "string") await confirmOnReturn(id, sessionId);
+  if (typeof sessionId === "string") {
+    await confirmOnReturn(id, sessionId);
+    // Sends the order's emails if the webhook has not already, or retries one
+    // that failed there. Each email goes once, however often this page loads.
+    after(() =>
+      sendOrderEmails(db, getMailer(), { orderId: id }, process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
+    );
+  }
 
   const [row] = await db
     .select({ order: cateringOrders, slot: slots })

@@ -77,6 +77,16 @@ to another status, a cancellation and its reason, or a refund. Together they are
 the order's history; they are only ever added to, never edited.
 _Avoid_: audit log, activity, timeline entry
 
+**Order Confirmation**:
+The email that tells the customer their Catering Order is paid for and going
+ahead: its Reference, Slot, Packages and totals. Sent once, when payment arrives.
+_Avoid_: receipt, order email, confirmation code
+
+**New Order Alert**:
+The email that tells the cafe a paid Catering Order has come in, sent to the
+cafe's own email address at the same moment as the Order Confirmation.
+_Avoid_: notification, order ping, kitchen email
+
 **Favourite Order**:
 A named, saved set of Packages an Orderer reuses for a recurring occasion.
 _Avoid_: template, preset, saved cart, standing order
