@@ -1,4 +1,5 @@
 import { ACCOUNT_STATUSES, SPEND_LIMIT_PERIODS } from "../domain/accounts";
+import { INVOICE_STATUSES, type InvoiceParties } from "../domain/invoices";
 import { CATERING_ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from "../domain/orders";
 import { FULFILMENT_METHODS, PRICING_MODES } from "../domain/pricing";
 import { sql } from "drizzle-orm";
@@ -82,13 +83,7 @@ export const quoteStatus = pgEnum("quote_status", [
 
 export const discountType = pgEnum("discount_type", ["percent", "fixed"]);
 
-export const invoiceStatus = pgEnum("invoice_status", [
-  "draft",
-  "issued",
-  "paid",
-  "overdue",
-  "void",
-]);
+export const invoiceStatus = pgEnum("invoice_status", INVOICE_STATUSES);
 
 // ---------------------------------------------------------------------------
 // Cafe — the tenancy root
@@ -120,6 +115,8 @@ export const cafes = pgTable(
     depositPercent: integer("deposit_percent").notNull().default(0),
     quoteValidDays: integer("quote_valid_days").notNull().default(14),
     gstBasisPoints: integer("gst_basis_points").notNull().default(1000),
+    /** How a business pays an Invoice, printed on it: usually a bank account. */
+    invoicePaymentDetails: text("invoice_payment_details"),
 
     branding: jsonb("branding").$type<Record<string, string>>().notNull().default({}),
 
@@ -826,6 +823,13 @@ export const invoices = pgTable(
     issuedAt: timestamp("issued_at", { withTimezone: true }),
     dueAt: timestamp("due_at", { withTimezone: true }),
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    /** When the app last emailed it. Null if staff sent it themselves. */
+    emailedAt: timestamp("emailed_at", { withTimezone: true }),
+    /**
+     * Who it is from, who it is to and how to pay, as they were when it was
+     * issued. An issued Invoice must not change when Settings do.
+     */
+    parties: jsonb("parties").$type<InvoiceParties>(),
 
     /** Filled in once exported; QuickBooks sync is deliberately manual for now. */
     quickbooksRef: text("quickbooks_ref"),
@@ -863,7 +867,13 @@ export const invoiceLines = pgTable(
 
     sortOrder: integer("sort_order").notNull().default(0),
   },
-  (t) => [index("invoice_lines_invoice_idx").on(t.invoiceId, t.sortOrder)],
+  (t) => [
+    index("invoice_lines_invoice_idx").on(t.invoiceId, t.sortOrder),
+    // Nothing is ever billed twice. Voiding an Invoice clears its lines' links,
+    // so what was on it can be billed again.
+    uniqueIndex("invoice_lines_order_unique").on(t.cateringOrderId),
+    uniqueIndex("invoice_lines_charge_unique").on(t.accountChargeId),
+  ],
 );
 
 // ---------------------------------------------------------------------------

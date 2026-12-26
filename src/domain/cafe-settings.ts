@@ -39,6 +39,7 @@ export type CafeSettingsInput = {
   deliverySuburbs: string;
   quoteValidDays: string;
   orderPrefix: string;
+  invoicePaymentDetails: string;
 };
 
 /** What is written to the cafes row. */
@@ -59,6 +60,7 @@ export type CafeSettings = {
   quoteValidDays: number;
   /** Kept in the cafe's branding; null means "use the slug's initials". */
   orderPrefix: string | null;
+  invoicePaymentDetails: string | null;
 };
 
 export type CafeSettingsResult =
@@ -183,6 +185,11 @@ export function parseCafeSettings(input: CafeSettingsInput): CafeSettingsResult 
     return fail("The order number prefix is up to 6 letters or digits, like MS.");
   }
 
+  const invoicePaymentDetails = blankToNull(input.invoicePaymentDetails);
+  if (invoicePaymentDetails && invoicePaymentDetails.length > 500) {
+    return fail("Keep how to pay an invoice under 500 characters.");
+  }
+
   return {
     ok: true,
     settings: {
@@ -201,6 +208,7 @@ export function parseCafeSettings(input: CafeSettingsInput): CafeSettingsResult 
       deliverySuburbs,
       quoteValidDays,
       orderPrefix,
+      invoicePaymentDetails,
     },
   };
 }

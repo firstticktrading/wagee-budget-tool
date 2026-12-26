@@ -10,9 +10,12 @@ import {
   spendPeriodStart,
 } from "@/domain/accounts";
 import { centsToDollarInput, formatCents } from "@/domain/money";
+import { INVOICE_STATUS_LABELS, formatInvoiceDate, invoiceState } from "@/domain/invoices";
+import { localDateString } from "@/domain/lead-time";
 import { accountActivity, listOrderers } from "@/lib/accounts/core";
 import { requireOrderer } from "@/lib/auth/session";
 import { getCurrentCafe } from "@/lib/cafe";
+import { listAccountInvoices } from "@/lib/invoices/core";
 import { signOut } from "../signin/actions";
 import { AddPersonForm, PersonForm, type PersonRow } from "./people";
 
@@ -57,9 +60,10 @@ async function AccountView() {
   ]);
 
   const monthStart = spendPeriodStart("per_month", new Date(), cafe.timezone)!;
-  const [activity, people] = await Promise.all([
+  const [activity, people, invoices] = await Promise.all([
     accountActivity(db, me, monthStart),
     listOrderers(db, me),
+    me.isAccountAdmin ? listAccountInvoices(db, me.accountId) : [],
   ]);
   const when = dateTime(cafe.timezone);
 
@@ -108,7 +112,7 @@ async function AccountView() {
             {me.isAccountAdmin ? "This month" : "Your spending this month"}
           </h2>
           <p className="text-sm text-neutral-600">
-            On the next invoice so far:{" "}
+            Not invoiced yet:{" "}
             <span className="font-medium text-neutral-900">
               {formatCents(activity.toInvoiceCents)}
             </span>
@@ -185,6 +189,42 @@ async function AccountView() {
           </div>
         )}
       </section>
+
+      {invoices.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="text-lg font-semibold">Invoices</h2>
+          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+            {invoices.map((invoice) => {
+              const state = invoiceState(invoice, new Date());
+              return (
+                <li key={invoice.id} className="flex flex-wrap justify-between gap-2 p-3 text-sm">
+                  <span>
+                    <a
+                      href={`/account/invoices/${invoice.id}/pdf`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium underline"
+                    >
+                      {invoice.reference}
+                    </a>{" "}
+                    <span className="text-neutral-500">
+                      {invoice.dueAt && state !== "paid"
+                        ? `due ${formatInvoiceDate(localDateString(invoice.dueAt, cafe.timezone))}`
+                        : ""}
+                    </span>
+                  </span>
+                  <span>
+                    {formatCents(invoice.totalCents)}{" "}
+                    <span className={state === "overdue" ? "text-red-700" : "text-neutral-500"}>
+                      · {INVOICE_STATUS_LABELS[state].toLowerCase()}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {me.isAccountAdmin && (
         <section className="space-y-4">

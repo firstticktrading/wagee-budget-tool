@@ -256,6 +256,27 @@ export function CafeSettingsForm({
         </div>
       </fieldset>
 
+      <fieldset className={section}>
+        <legend className="px-1 text-base font-semibold">Invoices</legend>
+        <div>
+          <label className={label} htmlFor="invoicePaymentDetails">
+            How to pay an invoice
+          </label>
+          <textarea
+            id="invoicePaymentDetails"
+            name="invoicePaymentDetails"
+            defaultValue={v.invoicePaymentDetails}
+            rows={4}
+            maxLength={500}
+            placeholder={"Bank transfer to\nAccount name\nBSB 000-000\nAccount 0000 0000"}
+            className={field}
+          />
+          <p className={hint}>
+            Printed on every invoice with your ABN. Both are needed before you can send one.
+          </p>
+        </div>
+      </fieldset>
+
       <button
         type="submit"
         disabled={pending}

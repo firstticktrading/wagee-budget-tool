@@ -45,6 +45,7 @@ export async function updateCafeSettings(
     deliverySuburbs: text(formData, "deliverySuburbs"),
     quoteValidDays: text(formData, "quoteValidDays"),
     orderPrefix: text(formData, "orderPrefix"),
+    invoicePaymentDetails: text(formData, "invoicePaymentDetails"),
   };
   const attempt = prev.attempt + 1;
 

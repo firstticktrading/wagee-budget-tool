@@ -22,6 +22,7 @@ const valid: CafeSettingsInput = {
   deliverySuburbs: "Bangholme\nKeysborough",
   quoteValidDays: "14",
   orderPrefix: "ms",
+  invoicePaymentDetails: " BSB 000-000 ",
 };
 
 function errorFor(changes: Partial<CafeSettingsInput>): string | null {
@@ -50,6 +51,7 @@ describe("parseCafeSettings", () => {
         deliverySuburbs: ["Bangholme", "Keysborough"],
         quoteValidDays: 14,
         orderPrefix: "MS",
+        invoicePaymentDetails: "BSB 000-000",
       },
     });
   });

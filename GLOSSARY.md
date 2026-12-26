@@ -52,6 +52,13 @@ An Account approved by the cafe to be billed on terms. Its Authorised Orderers c
 at checkout, for each Catering Order, between adding it to the invoice and paying by card.
 _Avoid_: credit account, on-account customer, trade account
 
+**Invoice**:
+A tax invoice billing an Account for its Catering Orders on invoice and its Account
+Charges up to a chosen day. Made as a draft for the cafe to check, then issued, which
+fixes its date, due date and details; then paid, or voided if it was wrong. Each order
+or charge is only ever on one Invoice at a time.
+_Avoid_: bill, statement, receipt
+
 ### Orders
 
 **Catering Order**:

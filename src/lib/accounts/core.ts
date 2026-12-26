@@ -1,5 +1,5 @@
-import { and, desc, eq, gte, inArray, ne, notInArray, sql } from "drizzle-orm";
-import { accountCharges, accounts, cateringOrders, orderers } from "@/db/schema";
+import { and, desc, eq, gte, inArray, ne, notExists, notInArray, sql } from "drizzle-orm";
+import { accountCharges, accounts, cateringOrders, invoiceLines, invoices, orderers } from "@/db/schema";
 import {
   checkSpendLimit,
   mayMoveAccount,
@@ -315,8 +315,8 @@ export async function chargedSince(
 }
 
 /**
- * What an Account owes the cafe: every Catering Order on invoice not yet paid,
- * plus every Account Charge. Measured against the credit limit the cafe set.
+ * What an Account owes the cafe: every Catering Order on invoice and every
+ * Account Charge, billed yet or not, until the Invoice it is on is paid. Measured against the credit limit the cafe set.
  */
 export async function owedByAccount(
   db: Pick<AccountsDb, "select">,
@@ -336,7 +336,18 @@ export async function owedByAccount(
   const [charges] = await db
     .select({ cents: sql<number>`coalesce(sum(${accountCharges.amountCents}), 0)::int` })
     .from(accountCharges)
-    .where(eq(accountCharges.accountId, accountId));
+    .where(
+      and(
+        eq(accountCharges.accountId, accountId),
+        notExists(
+          db
+            .select({ id: invoiceLines.id })
+            .from(invoiceLines)
+            .innerJoin(invoices, eq(invoices.id, invoiceLines.invoiceId))
+            .where(and(eq(invoiceLines.accountChargeId, accountCharges.id), eq(invoices.status, "paid"))),
+        ),
+      ),
+    );
   return orders.cents + charges.cents;
 }
 
@@ -462,14 +473,41 @@ export async function accountActivity(db: AccountsDb, actor: Actor, since: Date)
     )
     .orderBy(desc(accountCharges.occurredAt));
 
-  // What will land on the invoice: orders on invoice that still stand, plus
-  // every Account Charge.
-  const billable = orders.filter(
-    (o) => o.paymentMethod === "invoice" && !(NOT_SPENT as readonly string[]).includes(o.status),
-  );
-  const toInvoiceCents =
-    billable.reduce((sum, o) => sum + o.totalCents, 0) +
-    charges.reduce((sum, c) => sum + c.amountCents, 0);
+  // What the next Invoice will ask for: everything not on one yet, however
+  // long ago it was ordered.
+  const [waitingOrders] = await db
+    .select({ cents: sql<number>`coalesce(sum(${cateringOrders.totalCents}), 0)::int` })
+    .from(cateringOrders)
+    .where(
+      and(
+        eq(cateringOrders.accountId, actor.accountId),
+        eq(cateringOrders.paymentMethod, "invoice"),
+        notInArray(cateringOrders.status, [...NOT_SPENT]),
+        notExists(
+          db
+            .select({ id: invoiceLines.id })
+            .from(invoiceLines)
+            .where(eq(invoiceLines.cateringOrderId, cateringOrders.id)),
+        ),
+        own ? eq(cateringOrders.ordererId, actor.ordererId) : undefined,
+      ),
+    );
+  const [waitingCharges] = await db
+    .select({ cents: sql<number>`coalesce(sum(${accountCharges.amountCents}), 0)::int` })
+    .from(accountCharges)
+    .where(
+      and(
+        eq(accountCharges.accountId, actor.accountId),
+        notExists(
+          db
+            .select({ id: invoiceLines.id })
+            .from(invoiceLines)
+            .where(eq(invoiceLines.accountChargeId, accountCharges.id)),
+        ),
+        own ? eq(accountCharges.ordererId, actor.ordererId) : undefined,
+      ),
+    );
+  const toInvoiceCents = waitingOrders.cents + waitingCharges.cents;
 
   return { orders, charges, toInvoiceCents };
 }
