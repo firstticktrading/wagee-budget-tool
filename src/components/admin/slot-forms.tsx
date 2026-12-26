@@ -137,6 +137,44 @@ export function GenerateForm({ action }: { action: Action }) {
   );
 }
 
+/** Close a run of days for a holiday, or open them again. */
+export function CloseDaysForm({ action, today }: { action: Action; today: string }) {
+  const [state, formAction, pending] = useActionState(action, initial);
+  return (
+    <form action={formAction} className="space-y-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <label className={label}>
+          First day closed
+          <input type="date" name="fromDate" min={today} defaultValue={today} className={field} required />
+        </label>
+        <label className={label}>
+          Last day closed
+          <input type="date" name="toDate" min={today} className={field} required />
+        </label>
+        <label className={`${label} col-span-2`}>
+          Note (staff only)
+          <input name="note" maxLength={200} placeholder="Christmas break" className={field} />
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" name="intent" value="close" className={button} disabled={pending}>
+          {pending ? "Saving…" : "Close these days"}
+        </button>
+        <button
+          type="submit"
+          name="intent"
+          value="reopen"
+          className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium disabled:opacity-50"
+          disabled={pending}
+        >
+          Reopen these days
+        </button>
+      </div>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
 /** Override one Slot's Capacity, or close it. */
 export function SlotForm({
   action,

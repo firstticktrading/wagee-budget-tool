@@ -146,6 +146,33 @@ export function parseSlotOverride(input: SlotOverrideInput): ParseResult<SlotOve
   return { ok: true, value: { ...capacity.value, closed: input.closed, note: note || null } };
 }
 
+/** What the close-days form sends, as typed. */
+export type CloseDaysInput = { fromDate: string; toDate: string; note: string };
+export type CloseDays = { fromDate: IsoDate; toDate: IsoDate; days: number; note: string | null };
+
+/** A real calendar date, so "2027-02-31" is refused rather than rolled over. */
+function parseDate(text: string): IsoDate | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
+  const date = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text ? text : null;
+}
+
+/** Checks a run of days to close or reopen, both ends included. */
+export function parseCloseDays(input: CloseDaysInput, today: IsoDate): ParseResult<CloseDays> {
+  const fromDate = parseDate(input.fromDate);
+  const toDate = parseDate(input.toDate);
+  if (!fromDate || !toDate) return { ok: false, error: "Choose a first and last day." };
+  if (toDate < fromDate) return { ok: false, error: "The last day must be on or after the first day." };
+  if (fromDate < today) return { ok: false, error: "The first day can't be in the past." };
+  const days = Math.round((Date.parse(toDate) - Date.parse(fromDate)) / 86_400_000) + 1;
+  if (days > MAX_GENERATE_DAYS) {
+    return { ok: false, error: `Choose at most ${MAX_GENERATE_DAYS} days at a time.` };
+  }
+  const note = input.note.trim();
+  if (note.length > 200) return { ok: false, error: "Keep the note under 200 characters." };
+  return { ok: true, value: { fromDate, toDate, days, note: note || null } };
+}
+
 /** The weekday of a calendar date, 0 = Sunday. */
 export function weekdayOf(date: IsoDate): number {
   const [y, m, d] = date.split("-").map(Number);

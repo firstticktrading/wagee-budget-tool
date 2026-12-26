@@ -8,6 +8,7 @@ import { cateringOrderItems, cateringOrders, slots } from "@/db/schema";
 import { formatServiceDate, formatSlotTime, quantityLabel } from "@/domain/menu-copy";
 import { formatCents } from "@/domain/money";
 import { ClearCart } from "@/components/checkout/clear-cart";
+import { appBaseUrl } from "@/lib/app-url";
 import { getCurrentCafe } from "@/lib/cafe";
 import { getMailer } from "@/lib/email";
 import { sendOrderEmails } from "@/lib/orders/emails";
@@ -49,9 +50,8 @@ async function OrderConfirmation({ params, searchParams }: { params: Params; sea
     await confirmOnReturn(id, sessionId);
     // Sends the order's emails if the webhook has not already, or retries one
     // that failed there. Each email goes once, however often this page loads.
-    after(() =>
-      sendOrderEmails(db, getMailer(), { orderId: id }, process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
-    );
+    const baseUrl = await appBaseUrl();
+    after(() => sendOrderEmails(db, getMailer(), { orderId: id }, baseUrl));
   }
 
   const [row] = await db

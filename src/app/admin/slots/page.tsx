@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { GenerateForm, SlotForm, TemplateForm } from "@/components/admin/slot-forms";
+import { CloseDaysForm, GenerateForm, SlotForm, TemplateForm } from "@/components/admin/slot-forms";
 import { getDb } from "@/db";
 import { addDays, localDateString } from "@/domain/lead-time";
 import { formatServiceDate, formatSlotTime } from "@/domain/menu-copy";
@@ -10,6 +10,7 @@ import { requireStaff } from "@/lib/auth/session";
 import { cafeTimezone } from "@/lib/orders/core";
 import { listTemplates, slotsWithUsage } from "@/lib/slots/core";
 import {
+  closeDaysAction,
   deleteSlotTemplate,
   generateSlotsAction,
   saveSlotTemplate,
@@ -68,6 +69,16 @@ async function Slots({ searchParams }: { searchParams: SearchParams }) {
           so a few large orders can fill an hour as surely as many small ones.
         </p>
       </header>
+
+      <section className={section}>
+        <div>
+          <h2 className="text-base font-semibold">Close for a holiday</h2>
+          <p className="mt-1 text-sm text-neutral-600">
+            Stops new orders for every day from the first to the last. Orders already booked are kept.
+          </p>
+        </div>
+        <CloseDaysForm action={closeDaysAction} today={today} />
+      </section>
 
       <section className={section}>
         <div>

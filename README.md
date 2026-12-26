@@ -21,7 +21,7 @@ You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill in .env.local
+cp .env.example .env   # then fill in .env
 npm run db:push              # creates the database tables
 npm run dev
 ```

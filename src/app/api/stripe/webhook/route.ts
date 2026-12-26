@@ -1,4 +1,5 @@
 import { getDb } from "@/db";
+import { appBaseUrl } from "@/lib/app-url";
 import { getMailer } from "@/lib/email";
 import { sendOrderEmails } from "@/lib/orders/emails";
 import { handleCheckoutEvent } from "@/lib/payments/core";
@@ -34,11 +35,7 @@ export async function POST(request: Request) {
   // Paid: send the Order Confirmation and New Order Alert. Each goes once, so a
   // replayed event sends nothing new, and a mail failure never fails the webhook.
   if (outcome === "confirm" || outcome === "nothing:already_paid") {
-    await sendOrderEmails(db, getMailer(), { sessionId: event.session.sessionId }, appUrl());
+    await sendOrderEmails(db, getMailer(), { sessionId: event.session.sessionId }, await appBaseUrl());
   }
   return Response.json({ received: true, outcome });
-}
-
-function appUrl() {
-  return process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 }

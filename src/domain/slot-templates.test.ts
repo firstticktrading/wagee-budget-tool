@@ -4,6 +4,7 @@ import {
   type DaySlot,
   findOverlap,
   normaliseTime,
+  parseCloseDays,
   parseSlotOverride,
   parseSlotTemplate,
   planSlots,
@@ -158,5 +159,29 @@ describe("dayTotals", () => {
     expect(slotState(slot({ closed: true }), now)).toBe("closed");
     expect(slotState(slot({ cutoffAt: now }), now)).toBe("past_cutoff");
     expect(slotState(slot({ usage: { servesBooked: 120, orderCount: 1 } }), now)).toBe("full");
+  });
+});
+
+describe("parseCloseDays", () => {
+  const today = "2026-12-26";
+  const parse = (fromDate: string, toDate: string) => parseCloseDays({ fromDate, toDate, note: " Break " }, today);
+
+  it("counts both ends", () => {
+    expect(parse("2026-12-26", "2027-01-10")).toEqual({
+      ok: true,
+      value: { fromDate: "2026-12-26", toDate: "2027-01-10", days: 16, note: "Break" },
+    });
+  });
+
+  it("refuses missing, impossible, backwards, past and very long ranges", () => {
+    for (const [from, to] of [
+      ["2026-12-26", ""],
+      ["2026-12-26", "2027-02-31"],
+      ["2027-01-10", "2026-12-26"],
+      ["2026-12-25", "2027-01-10"],
+      ["2026-12-26", "2027-12-26"],
+    ]) {
+      expect(parse(from, to).ok).toBe(false);
+    }
   });
 });

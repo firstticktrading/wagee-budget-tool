@@ -110,6 +110,8 @@ that date and start time (`slots_unique`), which is what keeps template edits
 from reaching existing Slots and keeps hand-made changes safe. A closed Slot
 still shows in checkout as "Not available", using the existing
 `UNAVAILABLE_MESSAGES`, and `placeCateringOrder` refuses it under the Slot lock.
+"Close for a holiday" (`closeDays()`) closes a run of days, first generating any
+missing Slots as closed so that generating later cannot put them on sale.
 
 **Why:** the kitchen's limit is four orders an hour today and will change.
 
