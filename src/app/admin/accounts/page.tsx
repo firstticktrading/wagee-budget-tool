@@ -65,7 +65,7 @@ async function AccountList() {
                     <p className="mt-1 text-sm text-neutral-600">
                       {[a.contactName, a.suburb].filter(Boolean).join(" · ")}
                       {" · "}
-                      {people.get(a.id) ?? 0} people
+                      {people.get(a.id) ?? 0} {people.get(a.id) === 1 ? "person" : "people"}
                     </p>
                   </div>
                   {a.invoicingEnabled && (

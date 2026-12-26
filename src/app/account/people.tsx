@@ -88,7 +88,7 @@ export function PersonForm({ person }: { person: PersonRow }) {
           name="name"
           defaultValue={person.name}
           aria-label="Name"
-          className="min-w-0 flex-1 rounded-md border border-transparent px-1 py-0.5 text-base font-medium hover:border-neutral-300"
+          className="-ml-1 w-full min-w-0 rounded-md border border-transparent px-1 py-0.5 text-base font-medium hover:border-neutral-300 sm:w-auto sm:flex-1"
         />
         <span className="text-sm text-neutral-500">
           {person.email}

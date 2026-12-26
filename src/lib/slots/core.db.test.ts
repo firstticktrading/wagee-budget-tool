@@ -6,7 +6,7 @@ import type { Db } from "@/db";
 import * as schema from "@/db/schema";
 import type { SlotTemplate } from "@/domain/slot-templates";
 import { placeCateringOrder } from "@/lib/place-order";
-import { generateSlots, saveTemplate, slotsWithUsage, updateSlot, type SlotsDb } from "./core";
+import { closeDays, generateSlots, reopenDays, saveTemplate, slotsWithUsage, updateSlot, type SlotsDb } from "./core";
 
 /**
  * Runs against a real Postgres: the promises under test are about rows that
@@ -128,6 +128,25 @@ describe.skipIf(!url)("slots editor against Postgres", () => {
     // The order already in it is kept, and still counts.
     const [day] = await slotsWithUsage(db, cafeId, "2026-12-07", "2026-12-07", now);
     expect(day).toMatchObject({ closed: true, note: "Staff away", usage: { servesBooked: 10, orderCount: 1 } });
+  });
+
+  it("closes a run of days, including ones not generated yet, and reopens them", async () => {
+    await saveTemplate(db, cafeId, null, monday9am);
+    await generateSlots(db, cafeId, { fromDate: "2026-12-04", days: 7, timeZone });
+    const break_ = { fromDate: "2026-12-05", toDate: "2026-12-14", days: 10, note: "Break", timeZone };
+    expect(await closeDays(db, cafeId, break_, now)).toEqual({ closed: 2, ordersBooked: 0 });
+
+    // Generating afterwards leaves the closed days closed and opens only the next one.
+    await generateSlots(db, cafeId, { fromDate: "2026-12-04", days: 21, timeZone });
+    const closedByDate = async () => {
+      const rows = await db.select().from(s.slots).where(eq(s.slots.cafeId, cafeId));
+      return Object.fromEntries(rows.map((r) => [r.serviceDate, r.closed]));
+    };
+    expect(await closedByDate()).toEqual({ "2026-12-07": true, "2026-12-14": true, "2026-12-21": false });
+
+    expect(await reopenDays(db, crypto.randomUUID(), break_)).toEqual({ reopened: 0 });
+    expect(await reopenDays(db, cafeId, break_)).toEqual({ reopened: 2 });
+    expect(Object.values(await closedByDate())).toEqual([false, false, false]);
   });
 
   it("will not touch another cafe's Slot", async () => {

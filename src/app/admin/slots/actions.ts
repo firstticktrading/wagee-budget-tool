@@ -6,13 +6,14 @@ import { addDays, localDateString } from "@/domain/lead-time";
 import { formatServiceDate } from "@/domain/menu-copy";
 import {
   MAX_GENERATE_DAYS,
+  parseCloseDays,
   parseSlotOverride,
   parseSlotTemplate,
   parseWholeNumber,
 } from "@/domain/slot-templates";
 import { requireStaff } from "@/lib/auth/session";
 import { cafeTimezone } from "@/lib/orders/core";
-import { deleteTemplate, generateSlots, saveTemplate, updateSlot } from "@/lib/slots/core";
+import { closeDays, deleteTemplate, generateSlots, reopenDays, saveTemplate, updateSlot } from "@/lib/slots/core";
 
 /**
  * Server actions for /admin/slots. Each is a public endpoint, so each checks
@@ -89,6 +90,39 @@ export async function generateSlotsAction(prev: SlotsFormState, formData: FormDa
     message: `Made ${made} from today to ${formatServiceDate(addDays(fromDate, days - 1))}.${kept}`,
     attempt,
   };
+}
+
+/** Closes a run of days, or reopens them when the Reopen button was pressed. */
+export async function closeDaysAction(prev: SlotsFormState, formData: FormData): Promise<SlotsFormState> {
+  const staff = await requireStaff();
+  const attempt = prev.attempt + 1;
+  const db = getDb();
+  const timeZone = await cafeTimezone(db, staff.cafeId);
+  const parsed = parseCloseDays(
+    { fromDate: text(formData, "fromDate"), toDate: text(formData, "toDate"), note: text(formData, "note") },
+    localDateString(new Date(), timeZone),
+  );
+  if (!parsed.ok) return { error: parsed.error, message: null, attempt };
+  const { fromDate, toDate } = parsed.value;
+  const range =
+    fromDate === toDate ? formatServiceDate(fromDate) : `${formatServiceDate(fromDate)} to ${formatServiceDate(toDate)}`;
+
+  if (text(formData, "intent") === "reopen") {
+    const { reopened } = await reopenDays(db, staff.cafeId, parsed.value);
+    refresh();
+    const message = reopened ? `Reopened ${range}.` : `Nothing was closed from ${range}.`;
+    return { error: null, message, attempt };
+  }
+
+  const { closed, ordersBooked } = await closeDays(db, staff.cafeId, { ...parsed.value, timeZone });
+  refresh();
+  if (closed === 0) {
+    return { error: null, message: `You don't take orders on those days anyway, so nothing changed.`, attempt };
+  }
+  const booked = ordersBooked
+    ? ` ${ordersBooked === 1 ? "1 order is" : `${ordersBooked} orders are`} already booked in and still going ahead. Check Orders if you need to cancel.`
+    : "";
+  return { error: null, message: `Closed ${range}. Checkout no longer offers those days.${booked}`, attempt };
 }
 
 export async function updateSlotAction(prev: SlotsFormState, formData: FormData): Promise<SlotsFormState> {

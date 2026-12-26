@@ -125,6 +125,48 @@ export async function updateSlot(
   return rows.length ? { ok: true } : { ok: false, error: "That slot wasn't found." };
 }
 
+/**
+ * Closes every Slot from one date to another, both included, for a holiday or a
+ * shutdown. Slots the templates call for but nobody has generated yet are made
+ * first, already closed, so generating later cannot quietly put a closed day on
+ * sale. Orders already booked are kept and counted, for staff to deal with.
+ */
+export async function closeDays(
+  db: SlotsDb,
+  cafeId: string,
+  input: { fromDate: IsoDate; toDate: IsoDate; days: number; note: string | null; timeZone: string },
+  now: Date = new Date(),
+): Promise<{ closed: number; ordersBooked: number }> {
+  return db.transaction(async (tx) => {
+    await generateSlots(tx, cafeId, input);
+    const rows = await tx
+      .update(slots)
+      .set({ closed: true, ...(input.note ? { note: input.note } : {}) })
+      .where(betweenDates(cafeId, input))
+      .returning({ id: slots.id });
+    const usage = await slotUsage(tx, rows.map((r) => r.id), now);
+    const ordersBooked = [...usage.values()].reduce((sum, u) => sum + u.orderCount, 0);
+    return { closed: rows.length, ordersBooked };
+  });
+}
+
+/** Undoes closeDays. It reopens every Slot in those days, however it was closed. */
+export async function reopenDays(
+  db: SlotsDb,
+  cafeId: string,
+  input: { fromDate: IsoDate; toDate: IsoDate },
+): Promise<{ reopened: number }> {
+  const rows = await db
+    .update(slots)
+    .set({ closed: false, note: null })
+    .where(and(betweenDates(cafeId, input), eq(slots.closed, true)))
+    .returning({ id: slots.id });
+  return { reopened: rows.length };
+}
+
+const betweenDates = (cafeId: string, range: { fromDate: IsoDate; toDate: IsoDate }) =>
+  and(eq(slots.cafeId, cafeId), gte(slots.serviceDate, range.fromDate), lte(slots.serviceDate, range.toDate));
+
 /** Slots between two dates with what is booked into each, for the day view. */
 export async function slotsWithUsage(
   db: SlotsDb,
