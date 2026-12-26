@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { testSiteCodeEnabled } from "@/lib/email";
@@ -22,6 +23,12 @@ export default function SignInPage({
           <SignInFormForThisDeploy />
         </Suspense>
       </div>
+      <p className="mt-6 text-sm text-neutral-600">
+        Ordering for a business?{" "}
+        <Link href="/account/apply" className="font-medium text-neutral-900 underline">
+          Apply for an Account
+        </Link>
+      </p>
     </main>
   );
 }

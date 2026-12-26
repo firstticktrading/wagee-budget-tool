@@ -29,6 +29,10 @@ export default function Home() {
         <Link href="/signin" className="font-medium text-neutral-900 underline">
           Sign in
         </Link>
+        . New business?{" "}
+        <Link href="/account/apply" className="font-medium text-neutral-900 underline">
+          Apply for an Account
+        </Link>
       </footer>
     </main>
   );
