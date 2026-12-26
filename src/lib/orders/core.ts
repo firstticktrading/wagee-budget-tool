@@ -5,6 +5,8 @@ import {
   cateringOrderEvents,
   cateringOrderItems,
   cateringOrders,
+  invoiceLines,
+  invoices,
   slots,
   staffUsers,
 } from "@/db/schema";
@@ -200,8 +202,10 @@ export async function moveOrder(
  * because a cancelled order is not among CAPACITY_HOLDING_STATUSES, which is
  * what checkout counts.
  *
- * Money is not touched here. An invoiced order is simply never billed: the
- * invoice run (T12) must leave cancelled orders off. A card-paid order is
+ * Money is not touched here. An order that was to be invoiced is simply never
+ * billed: createInvoice() leaves cancelled orders off. One already on an Invoice
+ * is refused until that Invoice is discarded or voided, so no Invoice ever bills
+ * for food that was cancelled. A card-paid order is
  * refunded separately with refundOrder, so that cancelling and giving money
  * back stay two deliberate steps.
  */
@@ -225,6 +229,22 @@ export async function cancelOrder(
           order.status === "cancelled"
             ? "It's already cancelled."
             : "Food that's been handed over can't be cancelled.",
+      };
+    }
+
+    const [billed] = await tx
+      .select({ reference: invoices.reference, status: invoices.status })
+      .from(invoiceLines)
+      .innerJoin(invoices, eq(invoices.id, invoiceLines.invoiceId))
+      .where(eq(invoiceLines.cateringOrderId, order.id))
+      .limit(1);
+    if (billed) {
+      return {
+        ok: false,
+        error:
+          billed.status === "paid"
+            ? `It's on invoice ${billed.reference}, which has been paid. Undo that on the invoice and void it first.`
+            : `It's on invoice ${billed.reference}. ${billed.status === "draft" ? "Discard" : "Void"} that invoice first, then cancel this and make the invoice again.`,
       };
     }
 

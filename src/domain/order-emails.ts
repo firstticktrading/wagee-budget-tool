@@ -231,10 +231,11 @@ function totalTable(order: EmailOrder) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px">${rows}</table>`;
 }
 
-function page(cafeName: string, body: string) {
+/** The plain frame every email shares. `body` is HTML already escaped. */
+export function page(cafeName: string, body: string) {
   return `<!DOCTYPE html><html><body style="margin:0;padding:24px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#171717"><div style="max-width:560px;margin:0 auto"><p style="font-size:13px;color:#737373;margin:0 0 16px">${esc(cafeName)}</p>${body}</div></body></html>`;
 }
 
-function esc(value: string) {
+export function esc(value: string) {
   return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }

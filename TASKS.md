@@ -185,7 +185,7 @@ unpaid card order once its hold lapses, so lost events cannot strand capacity.
 An Authorised Orderer of an Invoiced Account chooses at checkout between adding
 the order to the invoice and paying by card; everyone else pays by card. An
 invoice order is confirmed as soon as `assessCharge()` allows it, skips Stripe,
-and stays `unpaid` until T12 bills it. A signed-in Orderer's orders belong to
+and stays `unpaid` until its Invoice is marked paid (T12). A signed-in Orderer's orders belong to
 their Account either way.
 
 **Why:** going direct means paying the card fee and no platform margin on top.
@@ -268,8 +268,8 @@ month's orders and Account Charges at `/account`. The rules are
 Account Charges (T10) must call `assessCharge()` before charging anything to an
 Account**: it refuses an unapproved or non-invoiced Account, an unauthorised
 Orderer, a charge over the Spend Limit, and one that takes what the Account owes
-over the credit limit the cafe set. Nothing marks an invoice order paid until T12,
-so until then what an Account owes only grows. Checkout refuses on every reason;
+over the credit limit the cafe set. Marking an Invoice paid is what frees that
+limit up again. Checkout refuses on every reason;
 T10 may override `over_spend_limit` with a note, per ADR 0004.
 
 **Why:** the Account is the product. Catering, staff charging and quoting all
@@ -333,7 +333,18 @@ on real Avery stock, and a 40-item order labels in under a minute.
 
 ---
 
-## T12 — Invoicing
+## T12 — Invoicing — CSV export still to do
+
+Staff make, check, send and settle Invoices at `/admin/invoices`
+(`src/lib/invoices/core.ts`, words in `src/domain/invoices.ts`, PDF in
+`src/lib/invoices/pdf.ts`). An Invoice takes everything unbilled for food up to a
+chosen day, last month's end by default, by the Slot's date rather than when it
+was ordered. Unique indexes on `invoice_lines` stop anything being billed twice;
+voiding clears those links so the orders can be billed again. An order on an
+Invoice can't be cancelled until that Invoice is discarded or voided. Staff may
+issue one without emailing it and send the PDF themselves, for a site that has no
+sending domain yet. Not built: the QuickBooks CSV, part payments, and a schedule
+(staff press the button each month).
 
 **Do:** generate a monthly invoice per Account drawing lines from both
 `catering_orders` and `account_charges`; a tax invoice PDF; and a CSV export for

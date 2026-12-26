@@ -44,6 +44,9 @@ async function Gate({ children }: { children: ReactNode }) {
             <Link href="/admin/accounts" className="hover:text-neutral-900">
               Accounts
             </Link>
+            <Link href="/admin/invoices" className="hover:text-neutral-900">
+              Invoices
+            </Link>
             <Link href="/admin/settings" className="hover:text-neutral-900">
               Settings
             </Link>

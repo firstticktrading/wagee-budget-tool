@@ -51,6 +51,7 @@ async function Settings() {
           deliverySuburbs: cafe.deliverySuburbs.join("\n"),
           quoteValidDays: String(cafe.quoteValidDays),
           orderPrefix: cafe.branding.orderPrefix ?? "",
+          invoicePaymentDetails: cafe.invoicePaymentDetails ?? "",
         }}
         defaultOrderPrefix={orderReferencePrefix({ slug: cafe.slug, branding: {} })}
       />

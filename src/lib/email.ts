@@ -1,7 +1,13 @@
 import { Resend } from "resend";
 
 /** One email, always with a plain-text version beside the HTML. */
-export type Email = { to: string; subject: string; text: string; html: string };
+export type Email = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  attachments?: { filename: string; content: Buffer }[];
+};
 
 /** Sends email. Written as an interface so tests can stand in for Resend. */
 export interface Mailer {
@@ -25,7 +31,8 @@ export function getMailer(): Mailer {
         if (process.env.NODE_ENV === "production" && !testSiteCodeEnabled()) {
           throw new Error("RESEND_API_KEY is not set, so emails cannot be sent.");
         }
-        console.info(`[email] To ${email.to}: ${email.subject}\n${email.text}`);
+        const files = (email.attachments ?? []).map((a) => `\n[attached: ${a.filename}]`).join("");
+        console.info(`[email] To ${email.to}: ${email.subject}\n${email.text}${files}`);
       },
     };
   }
