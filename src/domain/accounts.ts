@@ -50,6 +50,7 @@ export const CHARGE_REFUSALS = [
   "not_invoiced_account",
   "orderer_not_authorised",
   "over_spend_limit",
+  "over_credit_limit",
 ] as const;
 export type ChargeRefusal = (typeof CHARGE_REFUSALS)[number];
 
@@ -59,6 +60,7 @@ export const CHARGE_REFUSAL_MESSAGES: Record<ChargeRefusal, string> = {
   orderer_not_authorised:
     "Your Account has not authorised you to charge to its invoice. Ask your Account's admin.",
   over_spend_limit: "This would take you over your Spend Limit.",
+  over_credit_limit: "This would take your Account over its credit limit with the cafe.",
 };
 
 /**

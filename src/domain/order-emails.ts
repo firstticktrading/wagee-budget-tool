@@ -1,9 +1,10 @@
 import { formatServiceDate, formatSlotTime, quantityLabel } from "./menu-copy";
 import { formatCents } from "./money";
+import type { PaymentMethod } from "./orders";
 import type { PricingMode } from "./pricing";
 
 /**
- * The words of the two emails a paid Catering Order sends: the Order
+ * The words of the two emails a confirmed Catering Order sends: the Order
  * Confirmation to the customer and the New Order Alert to the cafe. Pure, so
  * the copy is tested without a database or an email provider.
  */
@@ -34,6 +35,8 @@ export type EmailOrder = {
   gstCents: number;
   totalServes: number;
   notes: string | null;
+  paymentMethod: PaymentMethod;
+  purchaseOrderRef: string | null;
 };
 
 export type EmailItem = {
@@ -53,6 +56,8 @@ export type OrderEmailInput = {
   order: EmailOrder;
   items: EmailItem[];
   slot: EmailSlot;
+  /** The Account the order belongs to, if any. */
+  businessName: string | null;
   /** The site's own address, for links. No trailing slash. */
   baseUrl: string;
 };
@@ -65,7 +70,10 @@ export function orderConfirmationEmail(input: OrderEmailInput): RenderedEmail {
   const call = cafe.phone ? `call ${cafe.name} on ${cafe.phone}` : `contact ${cafe.name}`;
   const link = `${input.baseUrl}/orders/${order.id}`;
   const greeting = order.customerName ? `Thanks, ${order.customerName}.` : "Thanks for your order.";
-  const intro = `Your catering order ${order.reference} is confirmed and paid for by card.`;
+  const intro =
+    order.paymentMethod === "invoice"
+      ? `Your catering order ${order.reference} is confirmed. It will go on ${input.businessName ?? "your business"}'s invoice, so there is nothing to pay now.`
+      : `Your catering order ${order.reference} is confirmed and paid for by card.`;
   const help = `Quote ${order.reference} if you need to change anything: ${call}.`;
 
   const text = [
@@ -77,6 +85,7 @@ export function orderConfirmationEmail(input: OrderEmailInput): RenderedEmail {
     ...itemLines(input.items),
     "",
     ...totalLines(order),
+    ...poLines(order),
     ...(order.notes ? ["", `Your notes: ${order.notes}`] : []),
     "",
     help,
@@ -91,6 +100,7 @@ export function orderConfirmationEmail(input: OrderEmailInput): RenderedEmail {
       `<p style="background:#f5f5f5;padding:12px;border-radius:8px"><strong>${esc(whenLine(input))}</strong><br>${esc(whereLine(input))}</p>`,
       itemTable(input.items),
       totalTable(order),
+      ...poLines(order).map((line) => `<p>${esc(line)}</p>`),
       order.notes ? `<p>Your notes: ${esc(order.notes)}</p>` : "",
       `<p>${esc(help)}</p>`,
       `<p><a href="${esc(link)}">See your order online</a></p>`,
@@ -100,12 +110,13 @@ export function orderConfirmationEmail(input: OrderEmailInput): RenderedEmail {
   return { subject: `Your catering order ${order.reference} is confirmed`, text, html };
 }
 
-/** The New Order Alert: tells the cafe a paid Catering Order has come in. */
+/** The New Order Alert: tells the cafe a confirmed Catering Order has come in. */
 export function newOrderAlertEmail(input: OrderEmailInput): RenderedEmail {
   const { order } = input;
   const link = `${input.baseUrl}/admin/orders/${order.id}`;
-  const who = [order.customerName, order.customerEmail, order.customerPhone].filter(Boolean).join(" · ");
-  const intro = `New catering order ${order.reference}, paid by card: ${formatCents(order.totalCents)}.`;
+  const who = [input.businessName, order.customerName, order.customerEmail, order.customerPhone].filter(Boolean).join(" · ");
+  const how = order.paymentMethod === "invoice" ? "to go on invoice" : "paid by card";
+  const intro = `New catering order ${order.reference}, ${how}: ${formatCents(order.totalCents)}.`;
 
   const text = [
     intro,
@@ -117,6 +128,7 @@ export function newOrderAlertEmail(input: OrderEmailInput): RenderedEmail {
     ...itemLines(input.items),
     "",
     ...totalLines(order),
+    ...poLines(order),
     ...(order.notes ? ["", `Customer's notes: ${order.notes}`] : []),
     "",
     `Open it in the admin: ${link}`,
@@ -132,6 +144,7 @@ export function newOrderAlertEmail(input: OrderEmailInput): RenderedEmail {
       `<p>Customer: ${esc(who || "not given")}</p>`,
       itemTable(input.items),
       totalTable(order),
+      ...poLines(order).map((line) => `<p>${esc(line)}</p>`),
       order.notes ? `<p>Customer's notes: ${esc(order.notes)}</p>` : "",
       `<p><a href="${esc(link)}">Open it in the admin</a></p>`,
     ].join("\n"),
@@ -142,6 +155,10 @@ export function newOrderAlertEmail(input: OrderEmailInput): RenderedEmail {
 }
 
 // ---------------------------------------------------------------------------
+
+function poLines(order: EmailOrder) {
+  return order.purchaseOrderRef ? [`Purchase order: ${order.purchaseOrderRef}`] : [];
+}
 
 function whenLine({ order, slot }: OrderEmailInput) {
   const how = order.fulfilment === "pickup" ? "Pickup" : "Delivery";

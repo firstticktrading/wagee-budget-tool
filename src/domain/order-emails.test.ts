@@ -21,6 +21,8 @@ const input = (over: Partial<OrderEmailInput["order"]> = {}): OrderEmailInput =>
     gstCents: 1_636,
     totalServes: 20,
     notes: null,
+    paymentMethod: "card",
+    purchaseOrderRef: null,
     ...over,
   },
   items: [
@@ -35,6 +37,7 @@ const input = (over: Partial<OrderEmailInput["order"]> = {}): OrderEmailInput =>
     },
   ],
   slot: { serviceDate: "2026-12-08", startTime: "12:00:00", endTime: "13:00:00" },
+  businessName: null,
   baseUrl: "https://catering.test",
 });
 
@@ -80,5 +83,27 @@ describe("newOrderAlertEmail", () => {
     expect(email.text).toContain("Customer: Ana · ana@example.com · 0400 000 000");
     expect(email.text).toContain("Customer's notes: Ring on arrival");
     expect(email.html).toContain("https://catering.test/admin/orders/8f1c2c1e-0000-4000-8000-000000000001");
+  });
+});
+
+describe("an order on an Account's invoice", () => {
+  const onInvoice = {
+    ...input({ paymentMethod: "invoice", purchaseOrderRef: "PO-77" }),
+    businessName: "Bolt & Co",
+  };
+
+  it("tells the customer it goes on the invoice and there is nothing to pay now", () => {
+    const email = orderConfirmationEmail(onInvoice);
+    expect(email.text).toContain("It will go on Bolt & Co's invoice, so there is nothing to pay now.");
+    expect(email.text).toContain("Purchase order: PO-77");
+    expect(email.html).toContain("Purchase order: PO-77");
+    expect(email.text).not.toContain("card");
+  });
+
+  it("tells the cafe which business it is for and that no card was charged", () => {
+    const email = newOrderAlertEmail(onInvoice);
+    expect(email.text).toContain("New catering order MS-1001, to go on invoice: $180.00.");
+    expect(email.text).toContain("Customer: Bolt & Co · Ana");
+    expect(email.text).toContain("Purchase order: PO-77");
   });
 });

@@ -161,6 +161,7 @@ async function confirmOnReturn(orderId: string, sessionId: string) {
 }
 
 type OrderForHeader = {
+  paymentMethod: string;
   reference: string;
   customerName: string | null;
   status: string;
@@ -177,7 +178,9 @@ function OrderHeader({ order, cafe }: { order: OrderForHeader; cafe: { name: str
         <p className="text-sm text-neutral-600">Order cancelled</p>
         <h1 className="text-2xl font-semibold tracking-tight">This order was cancelled</h1>
         <p>
-          {order.paymentStatus === "paid"
+          {order.paymentMethod === "invoice"
+            ? <>Order {reference} was cancelled and won&apos;t be on your invoice. Call {call} with any questions.</>
+            : order.paymentStatus === "paid"
             ? <>Order {reference} was cancelled after it was paid for. Call {call} about a refund.</>
             : <>Order {reference} was not paid for, so nothing was charged and it has been cancelled.</>}
         </p>
@@ -185,11 +188,13 @@ function OrderHeader({ order, cafe }: { order: OrderForHeader; cafe: { name: str
     );
   }
 
-  if (order.paymentStatus === "paid") {
+  if (order.paymentStatus === "paid" || order.paymentMethod === "invoice") {
     return (
       <header className="space-y-2">
         <ClearCart />
-        <p className="text-sm text-neutral-600">Order confirmed · Paid by card</p>
+        <p className="text-sm text-neutral-600">
+          Order confirmed · {order.paymentMethod === "invoice" ? "On your business's invoice" : "Paid by card"}
+        </p>
         <h1 className="text-2xl font-semibold tracking-tight">Thanks, {order.customerName}</h1>
         <p>
           Your reference is {reference}. Quote it if you call {call}.

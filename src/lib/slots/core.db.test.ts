@@ -117,6 +117,8 @@ describe.skipIf(!url)("slots editor against Postgres", () => {
           contact: { name: "Ana", email: "ana@example.com", phone: "0400 000 000" },
           notes: null,
           recipients: {},
+          paymentMethod: "card",
+          purchaseOrderRef: null,
         },
         now,
       );

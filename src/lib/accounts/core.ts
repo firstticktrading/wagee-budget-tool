@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, ne, notInArray, sql } from "drizzle-orm";
 import { accountCharges, accounts, cateringOrders, orderers } from "@/db/schema";
 import {
   checkSpendLimit,
@@ -292,7 +292,7 @@ const NOT_SPENT = ["draft", "cancelled"] as const;
  * on invoice plus Account Charges. Orders paid by card are not charges.
  */
 export async function chargedSince(
-  db: AccountsDb,
+  db: Pick<AccountsDb, "select">,
   ordererId: string,
   since: Date,
 ): Promise<number> {
@@ -314,6 +314,32 @@ export async function chargedSince(
   return orders.cents + charges.cents;
 }
 
+/**
+ * What an Account owes the cafe: every Catering Order on invoice not yet paid,
+ * plus every Account Charge. Measured against the credit limit the cafe set.
+ */
+export async function owedByAccount(
+  db: Pick<AccountsDb, "select">,
+  accountId: string,
+): Promise<number> {
+  const [orders] = await db
+    .select({ cents: sql<number>`coalesce(sum(${cateringOrders.totalCents}), 0)::int` })
+    .from(cateringOrders)
+    .where(
+      and(
+        eq(cateringOrders.accountId, accountId),
+        eq(cateringOrders.paymentMethod, "invoice"),
+        ne(cateringOrders.paymentStatus, "paid"),
+        notInArray(cateringOrders.status, [...NOT_SPENT]),
+      ),
+    );
+  const [charges] = await db
+    .select({ cents: sql<number>`coalesce(sum(${accountCharges.amountCents}), 0)::int` })
+    .from(accountCharges)
+    .where(eq(accountCharges.accountId, accountId));
+  return orders.cents + charges.cents;
+}
+
 export type ChargeAssessment =
   | { allowed: true; remainingCents: number | null }
   | { allowed: false; reason: ChargeRefusal; overByCents?: number };
@@ -326,7 +352,7 @@ export type ChargeAssessment =
  * staff may override with a note, as ADR 0004 says; every other refusal holds.
  */
 export async function assessCharge(
-  db: AccountsDb,
+  db: Pick<AccountsDb, "select">,
   input: { ordererId: string; amountCents: number; timeZone: string; now?: Date },
 ): Promise<ChargeAssessment> {
   const now = input.now ?? new Date();
@@ -334,6 +360,8 @@ export async function assessCharge(
     .select({
       accountStatus: accounts.status,
       invoicingEnabled: accounts.invoicingEnabled,
+      accountId: accounts.id,
+      creditLimitCents: accounts.creditLimitCents,
       authorised: orderers.authorised,
       spendLimitCents: orderers.spendLimitCents,
       spendLimitPeriod: orderers.spendLimitPeriod,
@@ -368,6 +396,11 @@ export async function assessCharge(
   });
   if (!check.within) {
     return { allowed: false, reason: "over_spend_limit", overByCents: check.overByCents };
+  }
+
+  if (row.creditLimitCents !== null) {
+    const over = (await owedByAccount(db, row.accountId)) + input.amountCents - row.creditLimitCents;
+    if (over > 0) return { allowed: false, reason: "over_credit_limit", overByCents: over };
   }
   return { allowed: true, remainingCents: check.remainingCents };
 }

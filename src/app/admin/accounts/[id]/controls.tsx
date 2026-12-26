@@ -110,7 +110,7 @@ export function InvoicingForm({
           name="purchaseOrderRequired"
           defaultChecked={values.purchaseOrderRequired}
         />
-        Needs a purchase order number on every order
+        Needs a purchase order number on every invoiced order
       </label>
       <div className="flex items-center gap-3">
         <button

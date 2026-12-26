@@ -1,10 +1,12 @@
 import { and, asc, eq, gte, lte } from "drizzle-orm";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { type CheckoutSlot, CheckoutForm } from "@/components/checkout/checkout-form";
+import { type CheckoutAccount, type CheckoutSlot, CheckoutForm } from "@/components/checkout/checkout-form";
 import { getDb } from "@/db";
-import { slots } from "@/db/schema";
+import { accounts, orderers, slots } from "@/db/schema";
+import { mayOrderOnInvoice } from "@/domain/accounts";
 import { addDays, localDateString } from "@/domain/lead-time";
+import { getViewer } from "@/lib/auth/session";
 import { getCurrentCafe } from "@/lib/cafe";
 import { loadMenu } from "@/lib/menu";
 import { slotUsage } from "@/lib/place-order";
@@ -32,8 +34,9 @@ async function Checkout({ searchParams }: { searchParams: SearchParams }) {
   const db = getDb();
   const today = localDateString(new Date(), cafe.timezone);
 
-  const [menu, slotRows] = await Promise.all([
+  const [menu, account, slotRows] = await Promise.all([
     loadMenu(db, cafe.id),
+    signedInAccount(cafe.id),
     db
       .select()
       .from(slots)
@@ -88,9 +91,33 @@ async function Checkout({ searchParams }: { searchParams: SearchParams }) {
           },
           deliverySuburbs: cafe.deliverySuburbs,
         }}
+        account={account}
         menu={menu}
         slots={checkoutSlots}
       />
     </div>
   );
+}
+
+/** The business this visitor is signed in for, or null for a guest or staff. */
+async function signedInAccount(cafeId: string): Promise<CheckoutAccount | null> {
+  const viewer = await getViewer();
+  if (viewer?.kind !== "orderer" || viewer.cafeId !== cafeId) return null;
+  const [row] = await getDb()
+    .select({ account: accounts, phone: orderers.phone })
+    .from(orderers)
+    .innerJoin(accounts, eq(accounts.id, orderers.accountId))
+    .where(eq(orderers.id, viewer.ordererId))
+    .limit(1);
+  if (!row) return null;
+  return {
+    businessName: row.account.businessName,
+    contact: { name: viewer.name, email: viewer.email, phone: row.phone ?? "" },
+    mayInvoice: mayOrderOnInvoice({
+      accountStatus: row.account.status,
+      invoicingEnabled: row.account.invoicingEnabled,
+      ordererAuthorised: viewer.authorised,
+    }),
+    purchaseOrderRequired: row.account.purchaseOrderRequired,
+  };
 }
