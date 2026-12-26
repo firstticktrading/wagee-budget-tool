@@ -60,7 +60,13 @@ export function stripeGateway(stripe: Stripe): CheckoutGateway {
           client_reference_id: input.orderId,
           customer_email: input.customerEmail ?? undefined,
           metadata,
-          payment_intent_data: { metadata, description: input.description },
+          payment_intent_data: {
+            metadata,
+            description: input.description,
+            // Stripe emails its own receipt to this address for live payments,
+            // so the customer has proof even if our Order Confirmation fails.
+            receipt_email: input.customerEmail ?? undefined,
+          },
           success_url: input.successUrl,
           cancel_url: input.cancelUrl,
           expires_at: Math.floor(input.expiresAt.getTime() / 1000),

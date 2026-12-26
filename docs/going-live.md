@@ -103,6 +103,30 @@ After you change anything under **Environment Variables** in Vercel, it only
 takes effect once you redeploy: **Deployments** tab, **⋯** on the top one,
 **Redeploy**.
 
+### Starting without a web address
+
+You can open on the free `.vercel.app` address and do step 1 later. Do steps
+2, 4, 5 and 6 as written, using the `.vercel.app` address wherever they say
+`YOUR-ADDRESS`. Replace step 3 with this:
+
+1. Make the Resend account **with the cafe's own email**, the one used to sign
+   in to the admin. Without a verified address, Resend
+   [only sends to the account's own email](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain),
+   which is enough for staff.
+2. Create an API key. In Vercel, add `RESEND_API_KEY` with that key, and
+   `EMAIL_FROM` with `Mad Shak's Catering <onboarding@resend.dev>`.
+3. Delete `TEST_SITE_CODE`, redeploy, and check that a sign-in link arrives.
+4. In **Admin → Settings**, check the cafe's email is that same address, so
+   new order alerts arrive.
+
+What is different until there is a web address:
+
+- **Customers do not get our confirmation email.** They see their order on
+  screen after paying, and Stripe emails them a payment receipt. The receipt
+  has the order number but not the pickup time or the items.
+- **Business accounts cannot sign in**, because their sign-in links are not
+  delivered. Do not approve any yet.
+
 ### 1. Get a web address
 
 The cafe needs its own address (such as `madshaks.com.au`). Customers visit
