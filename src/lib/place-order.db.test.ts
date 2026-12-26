@@ -96,6 +96,8 @@ describe.skipIf(!url)("placeCateringOrder against Postgres", () => {
     contact: { name: "Ana", email: "ana@example.com", phone: "0400 000 000" },
     notes: null,
     recipients: {},
+    paymentMethod: "card",
+    purchaseOrderRef: null,
     ...overrides,
   });
 
@@ -195,5 +197,106 @@ describe.skipIf(!url)("placeCateringOrder against Postgres", () => {
     if (!first.ok) return;
     await db.update(s.cateringOrders).set({ status: "cancelled" }).where(eq(s.cateringOrders.id, first.orderId));
     expect((await placeCateringOrder(db, cafeId, input(), now)).ok).toBe(true);
+  });
+
+  describe("for a signed-in business", () => {
+    /** An Account, approved for invoicing unless told otherwise, and its one Orderer. */
+    async function business(account: Partial<typeof s.accounts.$inferInsert> = {}, authorised = true) {
+      const [a] = await db
+        .insert(s.accounts)
+        .values({ cafeId, businessName: "Bolt & Co", status: "approved", invoicingEnabled: true, ...account })
+        .returning();
+      const [o] = await db
+        .insert(s.orderers)
+        .values({ cafeId, accountId: a.id, name: "Ana", email: `${crypto.randomUUID()}@bolt.test`, authorised })
+        .returning();
+      return { cafeId, accountId: a.id, ordererId: o.id };
+    }
+    const onInvoice = (extra: Partial<CheckoutInput> = {}) => input({ paymentMethod: "invoice", ...extra });
+    const load = async (id: string) =>
+      (await db.select().from(s.cateringOrders).where(eq(s.cateringOrders.id, id)))[0];
+
+    it("confirms an order on invoice at once, linked to the Account, with no Payment Hold", async () => {
+      const by = await business();
+      const placed = await placeCateringOrder(db, cafeId, onInvoice({ purchaseOrderRef: "PO-77" }), now, by);
+      if (!placed.ok) throw new Error(placed.error);
+      expect(await load(placed.orderId)).toMatchObject({
+        accountId: by.accountId,
+        ordererId: by.ordererId,
+        status: "confirmed",
+        confirmedAt: now,
+        paymentMethod: "invoice",
+        paymentStatus: "unpaid",
+        paymentHoldExpiresAt: null,
+        purchaseOrderRef: "PO-77",
+      });
+    });
+
+    it("links an order the business pays for by card, and still waits for the payment", async () => {
+      const by = await business();
+      const placed = await placeCateringOrder(db, cafeId, input(), now, by);
+      if (!placed.ok) throw new Error(placed.error);
+      const order = await load(placed.orderId);
+      expect(order).toMatchObject({ accountId: by.accountId, status: "pending", paymentMethod: "card" });
+      expect(order.paymentHoldExpiresAt).not.toBeNull();
+    });
+
+    it("refuses invoice to anyone the cafe or the Account has not approved for it", async () => {
+      const refused = [
+        null,
+        await business({ status: "pending", invoicingEnabled: false }),
+        await business({ invoicingEnabled: false }),
+        await business({}, false),
+        { ...(await business()), cafeId: crypto.randomUUID() },
+      ];
+      for (const by of refused) {
+        expect((await placeCateringOrder(db, cafeId, onInvoice(), now, by)).ok).toBe(false);
+      }
+      expect(await db.select().from(s.cateringOrders).where(eq(s.cateringOrders.cafeId, cafeId))).toHaveLength(0);
+    });
+
+    it("asks for a purchase order number when the Account needs one, but only on invoice", async () => {
+      const by = await business({ purchaseOrderRequired: true });
+      expect(await placeCateringOrder(db, cafeId, onInvoice(), now, by)).toMatchObject({
+        ok: false,
+        error: expect.stringContaining("purchase order number"),
+      });
+      expect((await placeCateringOrder(db, cafeId, input({ cart: [{ packageId: boxId, choiceId: falafelId, quantity: 1 }] }), now, by)).ok).toBe(true);
+    });
+
+    it("keeps an Account inside its credit limit when orders race, and frees it again on cancellation", async () => {
+      // Room for one $90 platter, not two.
+      const by = await business({ creditLimitCents: 10_000 });
+      const one = onInvoice({ cart: [{ packageId: platterId, choiceId: null, quantity: 1 }] });
+      const [other] = await db
+        .insert(s.slots)
+        .values({
+          cafeId,
+          serviceDate: "2026-12-08",
+          startTime: "13:00",
+          endTime: "14:00",
+          capacityServes: 30,
+          maxOrders: 10,
+          cutoffAt: new Date("2026-12-07T07:00:00Z"),
+        })
+        .returning();
+      // Different Slots, so only the Account lock keeps them apart. The card
+      // orders alongside must not deadlock with it.
+      const card = input({ cart: [{ packageId: boxId, choiceId: falafelId, quantity: 1 }] });
+      const [a, b, c, d] = await Promise.all([
+        placeCateringOrder(db, cafeId, one, now, by),
+        placeCateringOrder(db, cafeId, { ...one, slotId: other.id }, now, by),
+        placeCateringOrder(db, cafeId, card, now, by),
+        placeCateringOrder(db, cafeId, { ...card, slotId: other.id }, now, by),
+      ]);
+      expect([c.ok, d.ok]).toEqual([true, true]);
+      expect([a, b].filter((r) => r.ok)).toHaveLength(1);
+      expect([a, b].find((r) => !r.ok)).toMatchObject({ error: expect.stringContaining("credit limit") });
+
+      const won = [a, b].find((r) => r.ok);
+      if (!won?.ok) return;
+      await db.update(s.cateringOrders).set({ status: "cancelled" }).where(eq(s.cateringOrders.id, won.orderId));
+      expect((await placeCateringOrder(db, cafeId, one, now, by)).ok).toBe(true);
+    });
   });
 });

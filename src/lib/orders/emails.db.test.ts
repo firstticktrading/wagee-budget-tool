@@ -150,6 +150,16 @@ describe.skipIf(!url)("order emails against Postgres", () => {
     expect(mailer.sent).toHaveLength(0);
   });
 
+  it("sends both for an order on invoice, which is never paid at checkout", async () => {
+    const { orderId } = await order({ paid: false });
+    await db
+      .update(s.cateringOrders)
+      .set({ paymentMethod: "invoice", status: "confirmed" })
+      .where(eq(s.cateringOrders.id, orderId));
+    expect(await sendOrderEmails(db, mailer, { orderId }, base, now)).toEqual({ confirmation: "sent", cafeAlert: "sent" });
+    expect(mailer.sent[0].text).toContain("nothing to pay now");
+  });
+
   it("leaves a paid order paid when sending fails, and retries the failed email next time", async () => {
     const { orderId } = await order();
     mailer.failures = 1;

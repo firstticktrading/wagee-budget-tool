@@ -180,8 +180,11 @@ the customer's return to `/orders/[id]` both confirm it through
 `confirmPaidOrder()`, which is safe to repeat. Abandoned payments are cancelled
 by the expired event or the cancel page, and `slotUsage()` stops counting an
 unpaid card order once its hold lapses, so lost events cannot strand capacity.
-Checkout takes card only; invoice is not offered to anyone yet (that is T12, and
-it must call `assessCharge()`).
+An Authorised Orderer of an Invoiced Account chooses at checkout between adding
+the order to the invoice and paying by card; everyone else pays by card. An
+invoice order is confirmed as soon as `assessCharge()` allows it, skips Stripe,
+and stays `unpaid` until T12 bills it. A signed-in Orderer's orders belong to
+their Account either way.
 
 **Why:** going direct means paying the card fee and no platform margin on top.
 
@@ -262,8 +265,10 @@ month's orders and Account Charges at `/account`. The rules are
 `src/domain/accounts.ts` and `src/lib/accounts/core.ts`. **Checkout (T5/T6) and
 Account Charges (T10) must call `assessCharge()` before charging anything to an
 Account**: it refuses an unapproved or non-invoiced Account, an unauthorised
-Orderer, and a charge over the Spend Limit. Checkout refuses on
-`over_spend_limit`; T10 may override it with a note, per ADR 0004.
+Orderer, a charge over the Spend Limit, and one that takes what the Account owes
+over the credit limit the cafe set. Nothing marks an invoice order paid until T12,
+so until then what an Account owes only grows. Checkout refuses on every reason;
+T10 may override `over_spend_limit` with a note, per ADR 0004.
 
 **Why:** the Account is the product. Catering, staff charging and quoting all
 hang off it.

@@ -141,7 +141,11 @@ async function AccountView() {
                         ? "· cancelled"
                         : o.paymentMethod === "invoice"
                           ? "· on invoice"
-                          : "· paid by card"}
+                          : o.paymentStatus === "unpaid"
+                            ? "· waiting for card payment"
+                            : o.paymentStatus === "refunded"
+                              ? "· refunded"
+                              : "· paid by card"}
                     </span>
                   </span>
                 </li>
@@ -238,7 +242,11 @@ function StatusNote({
   }
   return (
     <p className={`${box} border-green-200 bg-green-50 text-green-900`}>
-      Approved to pay on invoice, {termsDays}-day terms.
+      Approved to pay on invoice, {termsDays}-day terms. At checkout, choose to add an order to your
+      invoice or pay by card.{" "}
+      <Link href="/" className="underline">
+        Order catering
+      </Link>
       {!authorised && " You haven't been authorised to charge to it yet; ask your Account's admin."}
     </p>
   );

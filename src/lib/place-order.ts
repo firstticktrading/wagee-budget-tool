@@ -1,6 +1,7 @@
 import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { cafes, cateringOrderItems, cateringOrders, slots } from "@/db/schema";
+import { accounts, cafes, cateringOrderItems, cateringOrders, slots } from "@/db/schema";
+import { CHARGE_REFUSAL_MESSAGES } from "@/domain/accounts";
 import { resolveCart } from "@/domain/cart";
 import {
   CAPACITY_HOLDING_STATUSES,
@@ -16,6 +17,7 @@ import { earliestServiceDate } from "@/domain/lead-time";
 import { paymentHoldExpiry } from "@/domain/payment";
 import { priceOrder } from "@/domain/pricing";
 import { type SlotUsage, type UnavailableReason, slotAvailability } from "@/domain/slots";
+import { assessCharge } from "./accounts/core";
 import { loadMenu } from "./menu";
 
 export type PlaceOrderResult =
@@ -63,6 +65,9 @@ export async function slotUsage(
   return usage;
 }
 
+/** The signed-in Orderer an order is placed by. Always from the Session, never from the form. */
+export type PlacedBy = { cafeId: string; ordererId: string; accountId: string };
+
 /**
  * Places a Catering Order from a checked Cart.
  *
@@ -72,13 +77,23 @@ export async function slotUsage(
  * Capacity. The Slot row is locked first (`for update`), so two people filling
  * the last of a Slot at once queue behind each other, and the second sees the
  * first's order when it counts what is left.
+ *
+ * A signed-in Orderer's order belongs to their Account however it is paid for.
+ * One on invoice is confirmed at once, because there is no payment to wait for,
+ * but only if assessCharge() allows it.
  */
 export async function placeCateringOrder(
   db: Db,
   cafeId: string,
   input: CheckoutInput,
   now: Date = new Date(),
+  orderer: PlacedBy | null = null,
 ): Promise<PlaceOrderResult> {
+  const onInvoice = input.paymentMethod === "invoice";
+  if (orderer && orderer.cafeId !== cafeId) orderer = null;
+  if (onInvoice && !orderer) {
+    return { ok: false, error: "Sign in to your business account to add this to its invoice." };
+  }
   return db.transaction(async (tx) => {
     const [cafe] = await tx.select().from(cafes).where(eq(cafes.id, cafeId)).limit(1);
     if (!cafe) return { ok: false, error: "This cafe is not taking orders." };
@@ -133,6 +148,11 @@ export async function placeCateringOrder(
       };
     }
 
+    if (onInvoice && orderer) {
+      const refusal = await refuseInvoice(tx, orderer, input, priced.totalCents, cafe.timezone, now);
+      if (refusal) return { ok: false, error: refusal };
+    }
+
     const reference = await nextOrderReference(tx, cafe);
 
     const recipients: Record<string, string[]> = {};
@@ -145,8 +165,11 @@ export async function placeCateringOrder(
       .values({
         cafeId: cafe.id,
         reference,
+        accountId: orderer?.accountId ?? null,
+        ordererId: orderer?.ordererId ?? null,
         slotId: slot.id,
-        status: "pending",
+        status: onInvoice ? "confirmed" : "pending",
+        confirmedAt: onInvoice ? now : null,
         fulfilment: input.fulfilment,
         customerName: input.contact.name,
         customerEmail: input.contact.email,
@@ -162,11 +185,10 @@ export async function placeCateringOrder(
         gstCents: priced.gstCents,
         totalServes: priced.totalServes,
         notes: input.notes,
-        // Checkout takes card only. Invoice is for an Invoiced Account and is
-        // never something the form can ask for.
-        paymentMethod: "card",
+        purchaseOrderRef: onInvoice ? input.purchaseOrderRef : null,
+        paymentMethod: input.paymentMethod,
         paymentStatus: "unpaid",
-        paymentHoldExpiresAt: paymentHoldExpiry(now),
+        paymentHoldExpiresAt: onInvoice ? null : paymentHoldExpiry(now),
         placedAt: now,
         updatedAt: now,
       })
@@ -178,6 +200,37 @@ export async function placeCateringOrder(
 
     return { ok: true, orderId: order.id, reference };
   });
+}
+
+/**
+ * Why this order can't go on the Account's invoice, or null if it can.
+ *
+ * The Account row is locked first, so two orders placed at once cannot each
+ * see room for only one under a limit. The lock is "no key update" because
+ * inserting any order that names the Account takes a key-share lock on it: a
+ * plain `for update` would block those inserts while they hold the reference
+ * lock, which is a deadlock.
+ */
+async function refuseInvoice(
+  tx: Tx,
+  orderer: PlacedBy,
+  input: CheckoutInput,
+  amountCents: number,
+  timeZone: string,
+  now: Date,
+): Promise<string | null> {
+  const [account] = await tx
+    .select({ purchaseOrderRequired: accounts.purchaseOrderRequired })
+    .from(accounts)
+    .where(and(eq(accounts.id, orderer.accountId), eq(accounts.cafeId, orderer.cafeId)))
+    .for("no key update");
+
+  const assessed = await assessCharge(tx, { ordererId: orderer.ordererId, amountCents, timeZone, now });
+  if (!assessed.allowed) return `${CHARGE_REFUSAL_MESSAGES[assessed.reason]} You can pay by card instead.`;
+  if (account?.purchaseOrderRequired && !input.purchaseOrderRef) {
+    return "Your business needs a purchase order number on every invoiced order. Enter it to continue.";
+  }
+  return null;
 }
 
 /**

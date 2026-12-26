@@ -48,7 +48,8 @@ not retyped each time.
 _Avoid_: team list, staff list, contacts, employees
 
 **Invoiced Account**:
-An Account approved by the cafe to be billed on terms rather than pay at checkout.
+An Account approved by the cafe to be billed on terms. Its Authorised Orderers choose
+at checkout, for each Catering Order, between adding it to the invoice and paying by card.
 _Avoid_: credit account, on-account customer, trade account
 
 ### Orders
@@ -78,12 +79,13 @@ the order's history; they are only ever added to, never edited.
 _Avoid_: audit log, activity, timeline entry
 
 **Order Confirmation**:
-The email that tells the customer their Catering Order is paid for and going
-ahead: its Reference, Slot, Packages and totals. Sent once, when payment arrives.
+The email that tells the customer their Catering Order is going ahead: its
+Reference, Slot, Packages and totals. Sent once: when payment arrives, or as soon
+as it is placed if it is on an Account's invoice.
 _Avoid_: receipt, order email, confirmation code
 
 **New Order Alert**:
-The email that tells the cafe a paid Catering Order has come in, sent to the
+The email that tells the cafe a confirmed Catering Order has come in, sent to the
 cafe's own email address at the same moment as the Order Confirmation.
 _Avoid_: notification, order ping, kitchen email
 

@@ -9,6 +9,7 @@ import { matchDeliverySuburb } from "@/domain/checkout";
 import { earliestServiceDate } from "@/domain/lead-time";
 import { formatServiceDate, formatSlotTime, quantityLabel } from "@/domain/menu-copy";
 import { formatCents } from "@/domain/money";
+import type { PaymentMethod } from "@/domain/orders";
 import { CHECKOUT_SESSION_MINUTES } from "@/domain/payment";
 import { type DeliveryRules, type FulfilmentMethod, priceOrder } from "@/domain/pricing";
 import {
@@ -27,6 +28,14 @@ export type CheckoutCafe = {
   suburb: string | null;
   rules: DeliveryRules;
   deliverySuburbs: string[];
+};
+
+/** The signed-in business. Only one the cafe approved for invoicing gets a choice of how to pay. */
+export type CheckoutAccount = {
+  businessName: string;
+  contact: { name: string; email: string; phone: string };
+  mayInvoice: boolean;
+  purchaseOrderRequired: boolean;
 };
 
 /** A Slot as the picker needs it: plain data, with what is already booked into it. */
@@ -50,10 +59,12 @@ const sectionTitle = "text-sm font-semibold uppercase tracking-wide text-neutral
 
 export function CheckoutForm({
   cafe,
+  account,
   menu,
   slots,
 }: {
   cafe: CheckoutCafe;
+  account: CheckoutAccount | null;
   menu: MenuPackage[];
   slots: CheckoutSlot[];
 }) {
@@ -71,7 +82,10 @@ export function CheckoutForm({
   const [slotId, setSlotId] = useState<string | null>(null);
   const [recipients, setRecipients] = useState<Record<string, string>>({});
   const [delivery, setDelivery] = useState({ addressLine1: "", suburb: "", postcode: "", instructions: "" });
-  const [contact, setContact] = useState({ name: "", email: "", phone: "" });
+  const [contact, setContact] = useState(account?.contact ?? { name: "", email: "", phone: "" });
+  // With a choice to make, nothing is picked for them: one bills the business, the other a card.
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(account?.mayInvoice ? null : "card");
+  const [purchaseOrderRef, setPurchaseOrderRef] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -129,6 +143,10 @@ export function CheckoutForm({
       setError("Choose a time for your order.");
       return;
     }
+    if (!paymentMethod) {
+      setError("Choose how to pay.");
+      return;
+    }
     startTransition(async () => {
       const result = await placeOrder({
         cart,
@@ -138,11 +156,14 @@ export function CheckoutForm({
         contact,
         notes,
         recipients,
+        paymentMethod,
+        purchaseOrderRef: paymentMethod === "invoice" ? purchaseOrderRef : "",
       });
       if (result.ok) {
-        // Off to Stripe to pay. The Cart stays until payment succeeds, so
-        // going back from Stripe's page leaves it ready to try again.
-        window.location.assign(result.paymentUrl);
+        // Off to Stripe to pay, or to the confirmed order if it is on invoice.
+        // The Cart stays until the order is confirmed, so going back from
+        // Stripe's page leaves it ready to try again.
+        window.location.assign(result.nextUrl);
         await new Promise(() => {}); // keep the button busy while the page changes
         return;
       }
@@ -366,6 +387,35 @@ export function CheckoutForm({
         </Field>
       </section>
 
+      {account?.mayInvoice ? (
+        <section className="space-y-3">
+          <h2 className={sectionTitle}>How to pay</h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Choice checked={paymentMethod === "invoice"} onChange={() => setPaymentMethod("invoice")} name="payment">
+              <span className="font-medium">Add to invoice</span>
+              <span className="block text-sm text-neutral-600">
+                Goes on {account.businessName}&apos;s invoice. Nothing to pay now.
+              </span>
+            </Choice>
+            <Choice checked={paymentMethod === "card"} onChange={() => setPaymentMethod("card")} name="payment">
+              <span className="font-medium">Pay now by card</span>
+              <span className="block text-sm text-neutral-600">On Stripe&apos;s secure page.</span>
+            </Choice>
+          </div>
+          {paymentMethod === "invoice" ? (
+            <Field label={`Purchase order number${account.purchaseOrderRequired ? "" : " (optional)"}`}>
+              <input
+                required={account.purchaseOrderRequired}
+                maxLength={100}
+                value={purchaseOrderRef}
+                onChange={(e) => setPurchaseOrderRef(e.target.value)}
+                className={input}
+              />
+            </Field>
+          ) : null}
+        </section>
+      ) : null}
+
       <section className="space-y-3">
         <dl className="space-y-1 text-sm">
           <Row label="Subtotal" value={formatCents(priced.subtotalCents)} />
@@ -388,20 +438,26 @@ export function CheckoutForm({
 
         <button
           type="submit"
-          disabled={pending || !chosenSlot || !suburbOk}
+          disabled={pending || !chosenSlot || !suburbOk || !paymentMethod}
           className="flex min-h-12 w-full items-center justify-center rounded-xl bg-neutral-900 px-4 font-medium text-white disabled:bg-neutral-300"
         >
           {pending
-            ? "Taking you to payment…"
-            : chosenSlot
-              ? `Pay by card · ${formatCents(priced.totalCents)}`
-              : "Choose a time to continue"}
+            ? paymentMethod === "invoice"
+              ? "Placing your order…"
+              : "Taking you to payment…"
+            : !chosenSlot
+              ? "Choose a time to continue"
+              : !paymentMethod
+                ? "Choose how to pay"
+                : `${paymentMethod === "invoice" ? "Place order on invoice" : "Pay by card"} · ${formatCents(priced.totalCents)}`}
         </button>
         {chosenSlot ? (
           <p className="text-center text-xs text-neutral-500">
             {fulfilment === "pickup" ? "Pickup" : "Delivery"} {formatServiceDate(chosenSlot.serviceDate)},{" "}
-            {formatSlotTime(chosenSlot.startTime, chosenSlot.endTime)}. You&apos;ll pay on Stripe&apos;s secure page, and
-            your time is held for {CHECKOUT_SESSION_MINUTES} minutes while you do.
+            {formatSlotTime(chosenSlot.startTime, chosenSlot.endTime)}.
+            {paymentMethod === "card"
+              ? ` You'll pay on Stripe's secure page, and your time is held for ${CHECKOUT_SESSION_MINUTES} minutes while you do.`
+              : null}
           </p>
         ) : null}
       </section>

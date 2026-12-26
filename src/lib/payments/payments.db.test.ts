@@ -245,11 +245,10 @@ describe.skipIf(!url)("card payment against Postgres", () => {
     expect(await load(orderId)).toMatchObject({ status: "cancelled" });
   });
 
-  it("does not let a customer choose to pay by invoice", async () => {
-    const parsed = CheckoutInput.parse(raw({ paymentMethod: "invoice", paymentStatus: "paid", accountId: crypto.randomUUID() }));
-    const placed = await placeCateringOrder(db, cafeId, parsed, now);
-    if (!placed.ok) throw new Error(placed.error);
-    expect(await load(placed.orderId)).toMatchObject({ paymentMethod: "card", paymentStatus: "unpaid", accountId: null });
+  it("does not let a customer who is not signed in to a business choose invoice", async () => {
+    const parsed = CheckoutInput.parse(raw({ paymentMethod: "invoice", paymentStatus: "paid" }));
+    expect((await placeCateringOrder(db, cafeId, parsed, now)).ok).toBe(false);
+    expect(await db.select().from(s.cateringOrders).where(eq(s.cateringOrders.cafeId, cafeId))).toHaveLength(0);
   });
 
   it("accepts a correctly signed webhook and rejects a forged one", async () => {

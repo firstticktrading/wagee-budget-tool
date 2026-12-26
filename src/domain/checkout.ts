@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ResolvedLine } from "./cart";
+import { PAYMENT_METHODS } from "./orders";
 import { lineServes, lineTotalCents, FULFILMENT_METHODS, type PricingMode } from "./pricing";
 
 /**
@@ -55,6 +56,10 @@ export const CheckoutInput = z
       phone: trimmed(40).min(6, "Enter a phone number for the day"),
     }),
     notes: optionalText(MAX_TEXT),
+    /** What the customer asked for. The server decides whether invoice is allowed. */
+    paymentMethod: z.enum(PAYMENT_METHODS).default("card"),
+    /** The business's own purchase order number, kept for an order on invoice. */
+    purchaseOrderRef: optionalText(100).default(null),
     /** Recipient names per cart line, keyed by the line's entry key, one name per line of text. */
     recipients: z.record(z.string(), z.string().max(MAX_TEXT)).default({}),
   })

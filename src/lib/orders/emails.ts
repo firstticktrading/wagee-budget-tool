@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull, type SQL } from "drizzle-orm";
 import type { Db } from "@/db";
-import { cafes, cateringOrderItems, cateringOrders, slots } from "@/db/schema";
+import { accounts, cafes, cateringOrderItems, cateringOrders, slots } from "@/db/schema";
 import {
   type OrderEmailInput,
   type RenderedEmail,
@@ -13,12 +13,14 @@ export type OrderEmailOutcome = "sent" | "already_sent" | "not_due" | "no_addres
 export type OrderEmailsResult = { confirmation: OrderEmailOutcome; cafeAlert: OrderEmailOutcome };
 
 /**
- * Sends a paid Catering Order's two emails, each exactly once: the Order
+ * Sends a confirmed Catering Order's two emails, each exactly once: the Order
  * Confirmation to the customer and the New Order Alert to the cafe.
  *
- * Call it after the payment is recorded, from anywhere the payment is learned
- * of: the webhook and the customer's return both do. It never throws, because
- * the order is already paid for and a mail problem must not undo or hide that.
+ * Call it once the order is going ahead. For a card order that is after the
+ * payment is recorded, from anywhere the payment is learned of: the webhook and
+ * the customer's return both do. For an order on invoice it is as soon as it is
+ * placed. It never throws, because the order already stands and a mail problem
+ * must not undo or hide that.
  *
  * Each email is claimed by stamping its column before sending, so concurrent
  * or replayed calls send it once. A failed send clears the stamp again, so the
@@ -36,8 +38,10 @@ export async function sendOrderEmails(
     const input = await loadOrder(db, where, baseUrl);
     if (!input) return result;
     const { order, cafe } = input;
-    // Only a paid order that is still going ahead is confirmed to anyone.
-    if (order.paymentStatus !== "paid" || order.status === "cancelled") return result;
+    // Only an order that is paid for or on invoice, and still going ahead, is
+    // confirmed to anyone.
+    const settled = order.paymentStatus === "paid" || order.paymentMethod === "invoice";
+    if (!settled || order.status === "cancelled") return result;
 
     result.confirmation = await sendOnce(db, mailer, {
       orderId: order.id,
@@ -109,10 +113,11 @@ async function loadOrder(
       ? eq(cateringOrders.id, where.orderId)
       : eq(cateringOrders.stripeCheckoutSessionId, where.sessionId);
   const [row] = await db
-    .select({ order: cateringOrders, slot: slots, cafe: cafes })
+    .select({ order: cateringOrders, slot: slots, cafe: cafes, businessName: accounts.businessName })
     .from(cateringOrders)
     .innerJoin(slots, eq(slots.id, cateringOrders.slotId))
     .innerJoin(cafes, eq(cafes.id, cateringOrders.cafeId))
+    .leftJoin(accounts, eq(accounts.id, cateringOrders.accountId))
     .where(match)
     .limit(1);
   if (!row) return null;
@@ -121,5 +126,12 @@ async function loadOrder(
     .from(cateringOrderItems)
     .where(eq(cateringOrderItems.orderId, row.order.id))
     .orderBy(asc(cateringOrderItems.sortOrder));
-  return { order: row.order, slot: row.slot, cafe: row.cafe, items, baseUrl: baseUrl.replace(/\/+$/, "") };
+  return {
+    order: row.order,
+    slot: row.slot,
+    cafe: row.cafe,
+    businessName: row.businessName,
+    items,
+    baseUrl: baseUrl.replace(/\/+$/, ""),
+  };
 }
