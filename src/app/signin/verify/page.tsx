@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { verifySignIn } from "../actions";
+import { SignInButton } from "./button";
 
 /**
  * The emailed link lands here and shows a button. Signing in happens on the
@@ -40,12 +41,7 @@ async function Confirm({ searchParams }: { searchParams: Promise<{ token?: strin
     <form action={verifySignIn} className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Finish signing in</h1>
       <input type="hidden" name="token" value={token} />
-      <button
-        type="submit"
-        className="w-full rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white"
-      >
-        Sign in
-      </button>
+      <SignInButton />
     </form>
   );
 }
