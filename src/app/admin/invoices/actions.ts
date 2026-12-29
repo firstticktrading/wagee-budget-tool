@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { requireStaff } from "@/lib/auth/session";
+import { requireManager } from "@/lib/auth/session";
 import { getMailer, testSiteCodeEnabled } from "@/lib/email";
 import {
   createInvoice,
@@ -15,7 +15,7 @@ import {
 } from "@/lib/invoices/core";
 
 /**
- * Staff actions on Invoices. Each checks for staff itself: a server action is a
+ * Staff actions on Invoices. Each checks for a Manager itself: a server action is a
  * public endpoint, whatever the layout says.
  */
 
@@ -28,7 +28,7 @@ export async function createInvoiceAction(
   _prev: InvoiceActionState,
   formData: FormData,
 ): Promise<InvoiceActionState> {
-  const staff = await requireStaff();
+  const staff = await requireManager();
   const accountId = z.uuid().safeParse(formData.get("accountId"));
   const upTo = z.iso.date().safeParse(formData.get("upTo"));
   if (!accountId.success || !upTo.success) return no("Choose a day to bill up to.");
@@ -46,7 +46,7 @@ export async function invoiceAction(
   _prev: InvoiceActionState,
   formData: FormData,
 ): Promise<InvoiceActionState> {
-  const staff = await requireStaff();
+  const staff = await requireManager();
   const id = z.uuid().safeParse(formData.get("invoiceId"));
   const intent = z.enum(INTENTS).safeParse(formData.get("intent"));
   if (!id.success || !intent.success) return no("Missing which invoice or what to do.");

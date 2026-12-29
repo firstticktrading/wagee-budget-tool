@@ -7,7 +7,7 @@ import { getDb } from "@/db";
 import { INVOICE_STATUS_LABELS, formatInvoiceDate, invoiceState, missingToIssue } from "@/domain/invoices";
 import { localDateString } from "@/domain/lead-time";
 import { formatCents } from "@/domain/money";
-import { requireStaff } from "@/lib/auth/session";
+import { requireManager } from "@/lib/auth/session";
 import { getInvoice } from "@/lib/invoices/core";
 import { InvoiceControls } from "../controls";
 
@@ -21,7 +21,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
 
 async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
   await connection();
-  const staff = await requireStaff();
+  const staff = await requireManager();
   const id = z.uuid().safeParse((await params).id);
   const found = id.success ? await getInvoice(getDb(), staff.cafeId, id.data) : null;
   if (!found) notFound();

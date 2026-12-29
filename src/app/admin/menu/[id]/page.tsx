@@ -7,6 +7,7 @@ import { packageChoices, packages } from "@/db/schema";
 import { PackageForm } from "@/components/package-form";
 import { centsToDollarInput } from "@/domain/money";
 import { formatChoiceLines } from "@/domain/choices";
+import { requireManager } from "@/lib/auth/session";
 import { getCurrentCafe } from "@/lib/cafe";
 import { updatePackage } from "../actions";
 
@@ -26,6 +27,7 @@ async function EditPackageForm({ params }: { params: Promise<{ id: string }> }) 
   // The admin is always rendered at request time: it shows live data and must
   // never be prerendered or cached.
   await connection();
+  await requireManager();
   const { id } = await params;
   const cafe = await getCurrentCafe();
   const db = getDb();

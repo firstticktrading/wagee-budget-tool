@@ -11,13 +11,13 @@ import {
   parseSlotTemplate,
   parseWholeNumber,
 } from "@/domain/slot-templates";
-import { requireStaff } from "@/lib/auth/session";
+import { requireManager } from "@/lib/auth/session";
 import { cafeTimezone } from "@/lib/orders/core";
 import { closeDays, deleteTemplate, generateSlots, reopenDays, saveTemplate, updateSlot } from "@/lib/slots/core";
 
 /**
  * Server actions for /admin/slots. Each is a public endpoint, so each checks
- * for staff itself and works only on that staff member's cafe.
+ * for a Manager itself and works only on that staff member's cafe.
  */
 
 export type SlotsFormState = {
@@ -36,7 +36,7 @@ function refresh() {
 }
 
 export async function saveSlotTemplate(prev: SlotsFormState, formData: FormData): Promise<SlotsFormState> {
-  const staff = await requireStaff();
+  const staff = await requireManager();
   const attempt = prev.attempt + 1;
   const parsed = parseSlotTemplate({
     weekday: text(formData, "weekday"),
@@ -64,13 +64,13 @@ export async function saveSlotTemplate(prev: SlotsFormState, formData: FormData)
 }
 
 export async function deleteSlotTemplate(formData: FormData): Promise<void> {
-  const staff = await requireStaff();
+  const staff = await requireManager();
   await deleteTemplate(getDb(), staff.cafeId, text(formData, "templateId"));
   refresh();
 }
 
 export async function generateSlotsAction(prev: SlotsFormState, formData: FormData): Promise<SlotsFormState> {
-  const staff = await requireStaff();
+  const staff = await requireManager();
   const attempt = prev.attempt + 1;
   const days = parseWholeNumber(text(formData, "days"));
   if (days === null || days < 1 || days > MAX_GENERATE_DAYS) {
@@ -94,7 +94,7 @@ export async function generateSlotsAction(prev: SlotsFormState, formData: FormDa
 
 /** Closes a run of days, or reopens them when the Reopen button was pressed. */
 export async function closeDaysAction(prev: SlotsFormState, formData: FormData): Promise<SlotsFormState> {
-  const staff = await requireStaff();
+  const staff = await requireManager();
   const attempt = prev.attempt + 1;
   const db = getDb();
   const timeZone = await cafeTimezone(db, staff.cafeId);
@@ -126,7 +126,7 @@ export async function closeDaysAction(prev: SlotsFormState, formData: FormData):
 }
 
 export async function updateSlotAction(prev: SlotsFormState, formData: FormData): Promise<SlotsFormState> {
-  const staff = await requireStaff();
+  const staff = await requireManager();
   const attempt = prev.attempt + 1;
   const parsed = parseSlotOverride({
     capacityServes: text(formData, "capacityServes"),

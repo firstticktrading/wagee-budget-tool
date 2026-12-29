@@ -58,12 +58,14 @@ and 60 days of delivery slots. Later deploys never wipe anything.
 ### 5. Sign in as the cafe
 
 1. On the test site, go to `/signin` (add it to the end of the address).
-2. Type `madshakscafe@gmail.com`, the one staff login the menu comes with,
+2. Type `madshakscafe@gmail.com`, the manager login the menu comes with,
    and your `TEST_SITE_CODE` in the **Test site code** box.
 3. Because email is not set up, the link appears on the screen. Click
    **Open sign-in link**, then the button on the next page.
 
-You are now in `/admin`.
+You are now in `/admin`. To give staff their own login, open **Team** and add
+their email. They sign in the same way, with the same code while this is a test
+site, and only see orders.
 
 **How safe is this?** The menu and checkout are public, like the real site
 will be. The admin is not: without the code, the sign-in page shows the
@@ -112,7 +114,7 @@ You can open on the free `.vercel.app` address and do step 1 later. Do steps
 1. Make the Resend account **with the cafe's own email**, the one used to sign
    in to the admin. Without a verified address, Resend
    [only sends to the account's own email](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain),
-   which is enough for staff.
+   which is enough for the manager login.
 2. Create an API key. In Vercel, add `RESEND_API_KEY` with that key, and
    `EMAIL_FROM` with `Mad Shak's Catering <onboarding@resend.dev>`.
 3. Delete `TEST_SITE_CODE`, redeploy, and check that a sign-in link arrives.
@@ -121,6 +123,8 @@ You can open on the free `.vercel.app` address and do step 1 later. Do steps
 
 What is different until there is a web address:
 
+- **Only the cafe's own email can sign in.** Sign-in links to anyone else added
+  under **Team** do not arrive.
 - **Customers do not get our confirmation email.** They see their order on
   screen after paying, and Stripe emails them a payment receipt. The receipt
   has the order number but not the pickup time or the items.

@@ -52,7 +52,9 @@ Built by hand rather than with Auth.js: v5 is still beta and wants its own user
 and account tables, where ours already has two kinds of person. Sign-in Links and
 Sessions are in `src/db/schema.ts`; the logic is `src/lib/auth/core.ts`, the
 cookie side `src/lib/auth/session.ts`. Every admin page and **every admin server
-action** must call `requireStaff()` — a server action is a public endpoint. Scope
+action** must call `requireManager()`, or `requireStaff()` for the few things any
+staff may do (see and move orders) — a server action is a public endpoint. Managers
+add and switch off cafe logins at `/admin/team` (`src/lib/team/core.ts`). Scope
 every Orderer query by `requireOrderer().accountId`. Do not rebuild this.
 
 **Why:** every admin screen and every corporate account needs to know who is

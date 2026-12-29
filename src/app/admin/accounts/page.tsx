@@ -6,7 +6,7 @@ import { getDb } from "@/db";
 import { accounts } from "@/db/schema";
 import { ACCOUNT_STATUSES, ACCOUNT_STATUS_LABELS } from "@/domain/accounts";
 import { ordererCounts } from "@/lib/accounts/core";
-import { requireStaff } from "@/lib/auth/session";
+import { requireManager } from "@/lib/auth/session";
 
 export default function AccountsPage() {
   return (
@@ -18,7 +18,7 @@ export default function AccountsPage() {
 
 async function AccountList() {
   await connection();
-  const staff = await requireStaff();
+  const staff = await requireManager();
   const db = getDb();
 
   const rows = await db

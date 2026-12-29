@@ -178,6 +178,21 @@ A signed-in browser, lasting thirty days or until the person signs out. Staff an
 Orderers each have one; an Orderer's Session only ever opens their own Account.
 _Avoid_: login, cookie, auth
 
+### The cafe's own people
+
+**Manager**:
+Someone at the cafe who can do everything in the admin: approve Accounts, send
+Invoices, cancel and refund Catering Orders, change the menu, Slots and settings,
+and decide who else can sign in. The cafe's owner is a Manager whose access nobody
+can change or switch off.
+_Avoid_: admin, super user, Account Admin (that is a business's person)
+
+**Staff**:
+Someone at the cafe who can see Catering Orders and move them along, and nothing
+else. Said of everyone at the cafe, Managers included, only where the difference
+does not matter.
+_Avoid_: employee, team member, user
+
 ### Market
 
 **Trade Area**:

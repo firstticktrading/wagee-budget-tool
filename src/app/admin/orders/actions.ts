@@ -5,13 +5,14 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { parseDollarsToCents } from "@/domain/money";
 import { CATERING_ORDER_STATUSES } from "@/domain/orders";
-import { requireStaff } from "@/lib/auth/session";
+import { requireManager, requireStaff } from "@/lib/auth/session";
 import { cancelOrder, moveOrder, refundOrder } from "@/lib/orders/core";
 import { getStripe, stripeRefunder } from "@/lib/payments/stripe-gateway";
 
 /**
- * Staff actions on a Catering Order. Each checks for staff itself: a server
- * action is a public endpoint, whatever the layout says.
+ * Staff actions on a Catering Order. Anyone on staff may move one along;
+ * only a Manager may cancel or refund. Each checks for itself: a server action
+ * is a public endpoint, whatever the page shows.
  */
 
 export type OrderActionState = { error: string | null; saved: boolean };
@@ -40,7 +41,7 @@ export async function cancelOrderAction(
   _prev: OrderActionState,
   formData: FormData,
 ): Promise<OrderActionState> {
-  const staff = await requireStaff();
+  const staff = await requireManager();
   const orderId = z.uuid().safeParse(formData.get("orderId"));
   if (!orderId.success) return { error: "Missing which order", saved: false };
 
@@ -53,7 +54,7 @@ export async function refundOrderAction(
   _prev: OrderActionState,
   formData: FormData,
 ): Promise<OrderActionState> {
-  const staff = await requireStaff();
+  const staff = await requireManager();
   const orderId = z.uuid().safeParse(formData.get("orderId"));
   const requestId = z.uuid().safeParse(formData.get("requestId"));
   if (!orderId.success || !requestId.success) return { error: "Missing which order", saved: false };

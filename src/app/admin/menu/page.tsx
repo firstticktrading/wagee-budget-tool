@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { packageChoices, packages } from "@/db/schema";
 import { formatCents } from "@/domain/money";
 import { MODE_LABELS } from "@/domain/pricing";
+import { requireManager } from "@/lib/auth/session";
 import { getCurrentCafe } from "@/lib/cafe";
 import { setPackageActive } from "./actions";
 
@@ -21,6 +22,7 @@ async function MenuList() {
   // The admin is always rendered at request time: it shows live data and must
   // never be prerendered or cached.
   await connection();
+  await requireManager();
   const cafe = await getCurrentCafe();
   const db = getDb();
 

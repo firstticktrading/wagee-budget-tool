@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { packages } from "@/db/schema";
 import { PackageForm } from "@/components/package-form";
+import { requireManager } from "@/lib/auth/session";
 import { getCurrentCafe } from "@/lib/cafe";
 import { createPackage } from "../actions";
 
@@ -22,6 +23,7 @@ async function NewPackageForm() {
   // The admin is always rendered at request time: it shows live data and must
   // never be prerendered or cached.
   await connection();
+  await requireManager();
   const cafe = await getCurrentCafe();
   const rows = await getDb()
     .select({ category: packages.category })

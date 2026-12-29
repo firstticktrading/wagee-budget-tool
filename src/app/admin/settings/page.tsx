@@ -6,7 +6,7 @@ import { cafes } from "@/db/schema";
 import { CafeSettingsForm } from "@/components/cafe-settings-form";
 import { orderReferencePrefix } from "@/domain/checkout";
 import { centsToDollarInput } from "@/domain/money";
-import { requireStaff } from "@/lib/auth/session";
+import { requireManager } from "@/lib/auth/session";
 import { updateCafeSettings } from "./actions";
 
 export default function SettingsPage() {
@@ -20,7 +20,7 @@ export default function SettingsPage() {
 async function Settings() {
   // Live data: always rendered at request time.
   await connection();
-  const staff = await requireStaff();
+  const staff = await requireManager();
   const [cafe] = await getDb().select().from(cafes).where(eq(cafes.id, staff.cafeId)).limit(1);
   if (!cafe) throw new Error("This staff member's cafe no longer exists.");
 

@@ -6,7 +6,7 @@ import { getDb } from "@/db";
 import { INVOICE_STATUS_LABELS, type InvoiceStatus, formatInvoiceDate, invoiceState } from "@/domain/invoices";
 import { addDays, localDateString } from "@/domain/lead-time";
 import { formatCents } from "@/domain/money";
-import { requireStaff } from "@/lib/auth/session";
+import { requireManager } from "@/lib/auth/session";
 import { accountsToInvoice, listInvoices } from "@/lib/invoices/core";
 import { cafeTimezone } from "@/lib/orders/core";
 import { CreateInvoiceButton } from "./controls";
@@ -31,7 +31,7 @@ const STATUS_STYLES: Record<InvoiceStatus, string> = {
 
 async function Invoices({ searchParams }: { searchParams: SearchParams }) {
   await connection();
-  const staff = await requireStaff();
+  const staff = await requireManager();
   const db = getDb();
   const now = new Date();
   const timeZone = await cafeTimezone(db, staff.cafeId);

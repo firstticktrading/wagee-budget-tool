@@ -1,9 +1,20 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
+import { isManager } from "@/domain/team";
 import { requireStaff } from "@/lib/auth/session";
 import { getCurrentCafe } from "@/lib/cafe";
 import { signOut } from "../signin/actions";
+
+/** Pages only a Manager can open. Each page checks too: see requireManager. */
+const MANAGER_LINKS = [
+  ["/admin/menu", "Menu"],
+  ["/admin/slots", "Slots"],
+  ["/admin/accounts", "Accounts"],
+  ["/admin/invoices", "Invoices"],
+  ["/admin/settings", "Settings"],
+  ["/admin/team", "Team"],
+] as const;
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
@@ -18,7 +29,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 /**
  * Nothing under /admin renders for anyone but signed-in staff. The session is
  * read here, inside the boundary, so the layout itself stays prerenderable.
- * Server actions check again for themselves: see requireStaff.
+ * Server actions check again for themselves: see requireStaff and requireManager.
  */
 async function Gate({ children }: { children: ReactNode }) {
   await connection();
@@ -35,21 +46,12 @@ async function Gate({ children }: { children: ReactNode }) {
             <Link href="/admin/orders" className="hover:text-neutral-900">
               Orders
             </Link>
-            <Link href="/admin/menu" className="hover:text-neutral-900">
-              Menu
-            </Link>
-            <Link href="/admin/slots" className="hover:text-neutral-900">
-              Slots
-            </Link>
-            <Link href="/admin/accounts" className="hover:text-neutral-900">
-              Accounts
-            </Link>
-            <Link href="/admin/invoices" className="hover:text-neutral-900">
-              Invoices
-            </Link>
-            <Link href="/admin/settings" className="hover:text-neutral-900">
-              Settings
-            </Link>
+            {isManager(staff.role) &&
+              MANAGER_LINKS.map(([href, label]) => (
+                <Link key={href} href={href} className="hover:text-neutral-900">
+                  {label}
+                </Link>
+              ))}
             <span className="text-neutral-400">{staff.name}</span>
             <form action={signOut}>
               <button type="submit" className="hover:text-neutral-900">
