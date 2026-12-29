@@ -149,6 +149,24 @@ export async function consumeSignInLink(
   return { cafeId: link.cafeId, person };
 }
 
+/**
+ * Whether this Sign-in Link, used or expired, was issued to this same person.
+ * It signs nobody in: it only tells someone who already has a Session that the
+ * link was theirs.
+ */
+export async function isOwnSignInLink(
+  db: AuthDb,
+  token: string,
+  person: Person,
+): Promise<boolean> {
+  const [link] = await db
+    .select({ id: signInLinks.id })
+    .from(signInLinks)
+    .where(and(eq(signInLinks.tokenHash, hashToken(token)), personMatches(person, signInLinks)))
+    .limit(1);
+  return link !== undefined;
+}
+
 /** Starts a Session and returns the raw token for the cookie. */
 export async function createSession(
   db: AuthDb,

@@ -11,6 +11,7 @@ import {
   createSignInLink,
   deleteSession,
   findPersonByEmail,
+  isOwnSignInLink,
   resolveSession,
   type AuthDb,
 } from "./core";
@@ -82,6 +83,16 @@ describe("Sign-in Link", () => {
 
   it("is refused for a token that was never issued", async () => {
     expect(await consumeSignInLink(db, "made-up", T0)).toBeNull();
+  });
+
+  it("is still recognised as its own person's after use, and as nobody else's", async () => {
+    const t = new Date("2026-12-09T01:00:00Z");
+    const sam = { kind: "staff", staffUserId: staffId } as const;
+    const token = (await createSignInLink(db, cafeId, sam, t))!;
+    await consumeSignInLink(db, token, t);
+    expect(await isOwnSignInLink(db, token, sam)).toBe(true);
+    expect(await isOwnSignInLink(db, token, { kind: "orderer", ordererId })).toBe(false);
+    expect(await isOwnSignInLink(db, "made-up", sam)).toBe(false);
   });
 
   it("limits how many one person can request", async () => {

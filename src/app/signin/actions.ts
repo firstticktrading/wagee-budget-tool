@@ -6,8 +6,13 @@ import { getDb } from "@/db";
 import { appBaseUrl } from "@/lib/app-url";
 import { getCurrentCafe } from "@/lib/cafe";
 import { sendSignInLink, testSiteCodeEnabled, testSiteCodeMatches } from "@/lib/email";
-import { consumeSignInLink, createSignInLink, findPersonByEmail } from "@/lib/auth/core";
-import { endSession, startSession } from "@/lib/auth/session";
+import {
+  consumeSignInLink,
+  createSignInLink,
+  findPersonByEmail,
+  isOwnSignInLink,
+} from "@/lib/auth/core";
+import { endSession, getViewer, startSession } from "@/lib/auth/session";
 
 export type RequestState = {
   sent: boolean;
@@ -68,14 +73,25 @@ export async function requestSignIn(
   return { sent: true, error: null };
 }
 
+function homeFor(kind: "staff" | "orderer") {
+  return kind === "staff" ? "/admin" : "/account";
+}
+
 /** Runs only when the person presses the button, never on a plain GET. */
 export async function verifySignIn(formData: FormData) {
   const token = z.string().min(1).safeParse(formData.get("token"));
   const spent = token.success ? await consumeSignInLink(getDb(), token.data) : null;
-  if (!spent) redirect("/signin?error=link");
+  if (!spent) {
+    // A second press, or an old link reopened, by someone it already signed in.
+    const viewer = token.success ? await getViewer() : null;
+    if (viewer && token.success && (await isOwnSignInLink(getDb(), token.data, viewer))) {
+      redirect(homeFor(viewer.kind));
+    }
+    redirect("/signin?error=link");
+  }
 
   await startSession(spent.cafeId, spent.person);
-  redirect(spent.person.kind === "staff" ? "/admin" : "/account");
+  redirect(homeFor(spent.person.kind));
 }
 
 export async function signOut() {
