@@ -9,7 +9,7 @@ import { packages } from "@/db/schema";
 import { parseDollarsToCents } from "@/domain/money";
 import { parseChoiceLines } from "@/domain/choices";
 import { PRICING_MODES } from "@/domain/pricing";
-import { requireStaff } from "@/lib/auth/session";
+import { requireManager } from "@/lib/auth/session";
 import { getCurrentCafe } from "@/lib/cafe";
 import {
   addPackage,
@@ -85,7 +85,7 @@ export async function createPackage(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireStaff();
+  await requireManager();
   const parsed = read(formData);
   if (!parsed.success) return { error: firstError(parsed.error) };
 
@@ -100,7 +100,7 @@ export async function updatePackage(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireStaff();
+  await requireManager();
   const id = String(formData.get("id") ?? "");
   if (!id) return { error: "Missing which item to save" };
 
@@ -118,14 +118,14 @@ export async function updatePackage(
 const direction = (formData: FormData) => (formData.get("direction") === "up" ? "up" : "down");
 
 export async function movePackageAction(formData: FormData) {
-  await requireStaff();
+  await requireManager();
   const cafe = await getCurrentCafe();
   await movePackage(getDb(), cafe.id, String(formData.get("id") ?? ""), direction(formData));
   refresh();
 }
 
 export async function moveCategoryAction(formData: FormData) {
-  await requireStaff();
+  await requireManager();
   const cafe = await getCurrentCafe();
   const category = String(formData.get("category") ?? "") || null;
   await moveCategory(getDb(), cafe.id, category, direction(formData));
@@ -134,7 +134,7 @@ export async function moveCategoryAction(formData: FormData) {
 
 /** Saves the numbers that were filled in and leaves the blanks for another day. */
 export async function saveServes(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireStaff();
+  await requireManager();
   const serves = new Map<string, number>();
   for (const [key, value] of formData) {
     if (!key.startsWith("serves:") || String(value).trim() === "") continue;
@@ -153,7 +153,7 @@ export async function saveServes(_prev: FormState, formData: FormData): Promise<
 
 /** Items are retired rather than deleted, so past orders keep their meaning. */
 export async function setPackageActive(formData: FormData) {
-  await requireStaff();
+  await requireManager();
   const id = String(formData.get("id") ?? "");
   const active = formData.get("active") === "true";
   if (!id) return;

@@ -8,6 +8,7 @@ import { formatCents } from "@/domain/money";
 import { QUANTITY_UNITS } from "@/domain/menu-copy";
 import { groupByCategory } from "@/domain/menu-order";
 import { MODE_LABELS } from "@/domain/pricing";
+import { requireManager } from "@/lib/auth/session";
 import { getCurrentCafe } from "@/lib/cafe";
 import { ServesForm } from "@/components/admin/serves-form";
 import { moveCategoryAction, movePackageAction, saveServes, setPackageActive } from "./actions";
@@ -24,6 +25,7 @@ async function MenuList() {
   // The admin is always rendered at request time: it shows live data and must
   // never be prerendered or cached.
   await connection();
+  await requireManager();
   const cafe = await getCurrentCafe();
   const db = getDb();
 

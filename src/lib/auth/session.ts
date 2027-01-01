@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { SESSION_COOKIE } from "@/domain/auth";
+import { isManager } from "@/domain/team";
 import {
   createSession,
   deleteSession,
@@ -23,14 +24,23 @@ export async function getViewer(): Promise<Viewer | null> {
 }
 
 /**
- * Staff only. Call this first in every admin page AND every admin server
- * action: a server action is a public POST endpoint, so a layout that gates the
+ * Anyone who works at the cafe. This is enough only for looking at Catering
+ * Orders and moving them along; everything else in the admin takes a Manager,
+ * so use requireManager() there. Call one of the two first in every admin page
+ * AND every admin server action: a server action is a public POST endpoint, so a layout that gates the
  * page does not protect it.
  */
 export async function requireStaff() {
   const viewer = await getViewer();
   if (!viewer || viewer.kind !== "staff") redirect("/signin");
   return viewer;
+}
+
+/** A Manager only. Other staff are sent back to the orders, which they can see. */
+export async function requireManager() {
+  const staff = await requireStaff();
+  if (!isManager(staff.role)) redirect("/admin/orders");
+  return staff;
 }
 
 /** An Orderer only. Scope every query by the returned `accountId`. */

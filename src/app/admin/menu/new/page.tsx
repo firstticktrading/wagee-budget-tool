@@ -1,29 +1,15 @@
-import { and, asc, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { getDb } from "@/db";
-import { packageChoices, packages } from "@/db/schema";
-import { PackageForm, type PackageFormValues } from "@/components/package-form";
+import { packages } from "@/db/schema";
+import { PackageForm } from "@/components/package-form";
+import { requireManager } from "@/lib/auth/session";
 import { getCurrentCafe } from "@/lib/cafe";
-import { packageFormValues } from "@/lib/menu-form";
 import { createPackage } from "../actions";
+import { copyOfPackage } from "@/lib/menu-copy-form";
 
 type Search = Promise<{ from?: string | string[] }>;
-
-const BLANK: PackageFormValues = {
-  name: "",
-  description: "",
-  category: "",
-  allergens: "",
-  mode: "per_head",
-  price: "",
-  serves: "",
-  leadTimeDays: 1,
-  minQuantity: 1,
-  active: true,
-  choiceGroup: "",
-  choiceLines: "",
-};
 
 export default function NewPackagePage({ searchParams }: { searchParams: Search }) {
   return (
@@ -40,11 +26,10 @@ async function NewPackageForm({ searchParams }: { searchParams: Search }) {
   // The admin is always rendered at request time: it shows live data and must
   // never be prerendered or cached.
   await connection();
-  const { from } = await searchParams;
+  await requireManager();
   const cafe = await getCurrentCafe();
-  const db = getDb();
-  const rows = await db
-    .select()
+  const rows = await getDb()
+    .select({ category: packages.category })
     .from(packages)
     .where(eq(packages.cafeId, cafe.id))
     .orderBy(asc(packages.category));
@@ -52,34 +37,36 @@ async function NewPackageForm({ searchParams }: { searchParams: Search }) {
   const categories = [...new Set(rows.map((r) => r.category).filter(Boolean))] as string[];
 
   // "Make a copy" opens this form filled in. Nothing exists until it is saved.
-  const original = rows.find((r) => r.id === from);
-  let values = BLANK;
-  if (original) {
-    const choices = await db
-      .select()
-      .from(packageChoices)
-      .where(and(eq(packageChoices.cafeId, cafe.id), eq(packageChoices.packageId, original.id)))
-      .orderBy(asc(packageChoices.sortOrder));
-    values = {
-      ...packageFormValues(original, choices),
-      id: undefined,
-      name: `${original.name} (copy)`,
-      active: true,
-    };
-  }
+  const { from } = await searchParams;
+  const copy = typeof from === "string" ? await copyOfPackage(getDb(), cafe.id, from) : null;
 
   return (
     <>
-      {original ? (
+      {copy ? (
         <p className="text-sm text-neutral-600">
-          Copied from {original.name}. Change what&rsquo;s different, then add it.
+          Copied from {copy.originalName}. Change what&rsquo;s different, then add it.
         </p>
       ) : null}
       <PackageForm
         action={createPackage}
         submitLabel="Add to menu"
         categories={categories}
-        values={values}
+        values={
+          copy?.values ?? {
+            name: "",
+            description: "",
+            category: "",
+            allergens: "",
+            mode: "per_head",
+            price: "",
+            serves: "",
+            leadTimeDays: 1,
+            minQuantity: 1,
+            active: true,
+            choiceGroup: "",
+            choiceLines: "",
+          }
+        }
       />
     </>
   );

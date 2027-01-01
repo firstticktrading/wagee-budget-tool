@@ -6,8 +6,10 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { packageChoices, packages } from "@/db/schema";
 import { PackageForm } from "@/components/package-form";
+import { centsToDollarInput } from "@/domain/money";
+import { formatChoiceLines } from "@/domain/choices";
+import { requireManager } from "@/lib/auth/session";
 import { getCurrentCafe } from "@/lib/cafe";
-import { packageFormValues } from "@/lib/menu-form";
 import { updatePackage } from "../actions";
 
 export default function EditPackagePage({
@@ -26,6 +28,7 @@ async function EditPackageForm({ params }: { params: Promise<{ id: string }> }) 
   // The admin is always rendered at request time: it shows live data and must
   // never be prerendered or cached.
   await connection();
+  await requireManager();
   const { id } = await params;
   const cafe = await getCurrentCafe();
   const db = getDb();
@@ -67,7 +70,21 @@ async function EditPackageForm({ params }: { params: Promise<{ id: string }> }) 
         action={updatePackage}
         submitLabel="Save changes"
         categories={categories}
-        values={packageFormValues(item, choices)}
+        values={{
+          id: item.id,
+          name: item.name,
+          description: item.description ?? "",
+          category: item.category ?? "",
+          allergens: item.allergens ?? "",
+          mode: item.mode,
+          price: centsToDollarInput(item.priceCents),
+          serves: item.serves === null ? "" : String(item.serves),
+          leadTimeDays: item.leadTimeDays,
+          minQuantity: item.minQuantity,
+          active: item.active,
+          choiceGroup: choices[0]?.groupName ?? "",
+          choiceLines: formatChoiceLines(choices),
+        }}
       />
     </main>
   );
