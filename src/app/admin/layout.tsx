@@ -1,7 +1,7 @@
+import { AdminNav } from "@/components/admin/admin-nav";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
-import { AdminNav } from "@/components/admin/admin-nav";
 import { requireStaff } from "@/lib/auth/session";
 import { getCurrentCafe } from "@/lib/cafe";
 import { signOut } from "../signin/actions";
