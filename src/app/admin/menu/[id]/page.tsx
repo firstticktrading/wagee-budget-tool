@@ -1,13 +1,13 @@
 import { and, asc, eq } from "drizzle-orm";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { packageChoices, packages } from "@/db/schema";
 import { PackageForm } from "@/components/package-form";
-import { centsToDollarInput } from "@/domain/money";
-import { formatChoiceLines } from "@/domain/choices";
 import { getCurrentCafe } from "@/lib/cafe";
+import { packageFormValues } from "@/lib/menu-form";
 import { updatePackage } from "../actions";
 
 export default function EditPackagePage({
@@ -54,26 +54,20 @@ async function EditPackageForm({ params }: { params: Promise<{ id: string }> }) 
 
   return (
     <main className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{item.name}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">{item.name}</h1>
+        <Link
+          href={`/admin/menu/new?from=${item.id}`}
+          className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm"
+        >
+          Make a copy
+        </Link>
+      </div>
       <PackageForm
         action={updatePackage}
         submitLabel="Save changes"
         categories={categories}
-        values={{
-          id: item.id,
-          name: item.name,
-          description: item.description ?? "",
-          category: item.category ?? "",
-          mode: item.mode,
-          price: centsToDollarInput(item.priceCents),
-          serves: item.serves === null ? "" : String(item.serves),
-          leadTimeDays: item.leadTimeDays,
-          minQuantity: item.minQuantity,
-          sortOrder: item.sortOrder,
-          active: item.active,
-          choiceGroup: choices[0]?.groupName ?? "",
-          choiceLines: formatChoiceLines(choices),
-        }}
+        values={packageFormValues(item, choices)}
       />
     </main>
   );
