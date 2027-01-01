@@ -1,4 +1,5 @@
 import { and, asc, eq, gte, lte } from "drizzle-orm";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { type CheckoutAccount, type CheckoutSlot, CheckoutForm } from "@/components/checkout/checkout-form";
@@ -66,10 +67,10 @@ async function Checkout({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="space-y-8">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Checkout</h1>
-        <p className="text-sm text-neutral-600">
-          Choose pickup or delivery and a time, and tell us who to contact.
-        </p>
+        <Link href="/" className="link text-sm">
+          ← Menu
+        </Link>
+        <h1 className="page-title">Checkout</h1>
       </header>
       {paymentCancelled ? (
         <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">

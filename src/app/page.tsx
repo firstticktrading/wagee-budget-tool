@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Shop } from "@/components/shop/shop";
 import { getDb } from "@/db";
 import { getCurrentCafe } from "@/lib/cafe";
+import { formatCents } from "@/domain/money";
 import { loadMenu } from "@/lib/menu";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,11 +27,11 @@ export default function Home() {
       </Suspense>
       <footer className="mt-12 border-t border-neutral-200 pt-4 text-sm text-neutral-600">
         Business account or cafe staff?{" "}
-        <Link href="/signin" className="font-medium text-neutral-900 underline">
+        <Link href="/signin" className="link">
           Sign in
         </Link>
         . New business?{" "}
-        <Link href="/account/apply" className="font-medium text-neutral-900 underline">
+        <Link href="/account/apply" className="link">
           Apply for an Account
         </Link>
       </footer>
@@ -44,13 +45,18 @@ async function Menu() {
   await connection();
   const cafe = await getCurrentCafe();
   const menu = await loadMenu(getDb(), cafe.id);
+  const days = menu.length > 0 ? Math.min(...menu.map((p) => p.leadTimeDays)) : 1;
+  const notice = days === 1 ? "1 day" : `${days} days`;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{cafe.name} Catering</h1>
-        <p className="text-sm text-neutral-600">
-          Choose what you need, and we&rsquo;ll show the earliest date it can be served.
+        <h1 className="page-title">{cafe.name} Catering</h1>
+        <p className="text-neutral-600">
+          Order at least {notice} ahead, for pickup{cafe.deliveryEnabled ? " or delivery" : ""}.
+          {cafe.deliveryEnabled && cafe.deliveryFeeCents > 0
+            ? ` Delivery is ${formatCents(cafe.deliveryFeeCents)}, or free over ${formatCents(cafe.deliveryFreeOverCents)}.`
+            : ""}
         </p>
       </header>
       <Shop

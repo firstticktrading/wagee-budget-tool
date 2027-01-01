@@ -5,8 +5,8 @@ import type { InvoiceStatus } from "@/domain/invoices";
 import { createInvoiceAction, invoiceAction, type InvoiceActionState } from "./actions";
 
 const initial: InvoiceActionState = { error: null, message: null };
-const primary = "rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60";
-const secondary = "rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium disabled:opacity-60";
+const primary = "btn-primary";
+const secondary = "btn-secondary";
 
 export function CreateInvoiceButton({ accountId, upTo }: { accountId: string; upTo: string }) {
   const [state, action, pending] = useActionState(createInvoiceAction, initial);

@@ -6,6 +6,85 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-body {
-  font-family: var(--font-sans);
+/*
+ * The look, in one place. A warm page with white cards, and one colour (brand)
+ * kept for buttons, links and whatever is selected. Every `neutral-*` class
+ * picks up the warm greys below.
+ */
+@theme {
+  --color-page: #faf8f5;
+  --color-brand: #1f6b4a;
+  --color-brand-dark: #17523a;
+  --color-brand-soft: #e9f3ee;
+
+  --color-neutral-50: #faf8f5;
+  --color-neutral-100: #f4f1ec;
+  --color-neutral-200: #e8e3db;
+  --color-neutral-300: #d5cec3;
+  --color-neutral-400: #a39c90;
+  --color-neutral-500: #6f685e;
+  --color-neutral-600: #5a544b;
+  --color-neutral-700: #443f38;
+  --color-neutral-800: #2c2925;
+  --color-neutral-900: #1f1c19;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-brand);
+  }
+}
+
+/* One primary button per screen or form; everything else is secondary or a link. */
+@utility btn-primary {
+  @apply inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark disabled:bg-neutral-200 disabled:text-neutral-500;
+}
+@utility btn-secondary {
+  @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-neutral-300 bg-white px-4 text-sm font-medium transition-colors hover:bg-neutral-100 disabled:opacity-50;
+}
+@utility btn-danger {
+  @apply inline-flex min-h-11 items-center justify-center rounded-xl bg-red-700 px-5 text-sm font-semibold text-white disabled:opacity-60;
+}
+@utility link {
+  @apply font-medium text-brand underline-offset-4 hover:underline;
+}
+@utility field {
+  @apply min-h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-base;
+}
+@utility card {
+  @apply rounded-2xl border border-neutral-200 bg-white;
+}
+@utility page-title {
+  @apply text-[1.75rem] leading-tight font-semibold tracking-tight;
+}
+@utility section-title {
+  @apply text-lg font-semibold;
+}
+/* A fieldset's legend sits on the border by default; this puts it inside the card. */
+@utility card-legend {
+  @apply float-left mb-4 w-full text-lg font-semibold;
+  & + * {
+    clear: both;
+  }
+}
+@utility badge {
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

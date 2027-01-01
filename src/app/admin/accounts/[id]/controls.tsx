@@ -33,8 +33,8 @@ export function StatusButtons({
           disabled={pending}
           className={
             to === "approved"
-              ? "rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-              : "rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium disabled:opacity-60"
+              ? "btn-primary"
+              : "btn-secondary"
           }
         >
           {MOVE_LABELS[to]}
@@ -60,9 +60,9 @@ export function InvoicingForm({
   };
 }) {
   const [state, action, pending] = useActionState(saveInvoicingAction, initial);
-  const input = "w-full rounded-md border border-neutral-300 px-3 py-2 text-base";
+  const input = "field";
   return (
-    <form action={action} className="space-y-4 rounded-xl border border-neutral-200 p-4">
+    <form action={action} className="card space-y-4 p-4">
       <input type="hidden" name="accountId" value={accountId} />
       <label className="flex items-start gap-2 text-sm">
         <input
@@ -116,7 +116,7 @@ export function InvoicingForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+          className="btn-primary"
         >
           {pending ? "Saving…" : "Save terms"}
         </button>

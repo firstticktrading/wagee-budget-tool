@@ -54,75 +54,80 @@ async function OrderList({ searchParams }: { searchParams: SearchParams }) {
   const days = new Map<string, typeof orders>();
   for (const o of orders) days.set(o.serviceDate, [...(days.get(o.serviceDate) ?? []), o]);
 
-  const select = "rounded-md border border-neutral-300 px-2 py-1.5 text-sm";
+  const filtered =
+    filters.when !== "upcoming" || Boolean(filters.date) || filters.status !== STATUS_FILTERS[0] || Boolean(filters.payment);
+  const select = "field w-auto";
 
   return (
     <main className="space-y-6">
       <AutoRefresh seconds={30} />
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Orders</h1>
+        <h1 className="page-title">Orders</h1>
         <p className="mt-1 text-sm text-neutral-600">
-          Catering Orders by the day they go out. New orders appear here on their own.
+          By the day they go out. New orders appear on their own.
         </p>
       </header>
 
       {/* A plain GET form: the filters live in the address, so a view can be bookmarked. */}
-      <form className="flex flex-wrap items-end gap-3 rounded-xl border border-neutral-200 p-3">
-        <label className="space-y-1 text-sm">
-          <span className="block font-medium">Show</span>
-          <select name="when" defaultValue={filters.when} className={select}>
-            <option value="upcoming">Today and later</option>
-            <option value="past">Earlier days</option>
-          </select>
-        </label>
-        <label className="space-y-1 text-sm">
-          <span className="block font-medium">Or one day</span>
-          <input type="date" name="date" defaultValue={filters.date ?? ""} className={select} />
-        </label>
-        {filters.date && (
+      <details open={filtered} className="card">
+        <summary className="link flex min-h-11 items-center px-4 text-sm">Filter orders</summary>
+        <form className="flex flex-wrap items-end gap-3 px-4 pb-4">
           <label className="space-y-1 text-sm">
-            <span className="block font-medium">Slot</span>
-            <select name="slot" defaultValue={filters.slot ?? ""} className={select}>
-              <option value="">Any</option>
-              {daySlots.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {formatSlotTime(s.startTime, s.endTime)}
+            <span className="block font-medium">Show</span>
+            <select name="when" defaultValue={filters.when} className={select}>
+              <option value="upcoming">Today and later</option>
+              <option value="past">Earlier days</option>
+            </select>
+          </label>
+          <label className="space-y-1 text-sm">
+            <span className="block font-medium">Or one day</span>
+            <input type="date" name="date" defaultValue={filters.date ?? ""} className={select} />
+          </label>
+          {filters.date && (
+            <label className="space-y-1 text-sm">
+              <span className="block font-medium">Slot</span>
+              <select name="slot" defaultValue={filters.slot ?? ""} className={select}>
+                <option value="">Any</option>
+                {daySlots.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {formatSlotTime(s.startTime, s.endTime)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="space-y-1 text-sm">
+            <span className="block font-medium">Status</span>
+            <select name="status" defaultValue={filters.status} className={select}>
+              {STATUS_FILTERS.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_FILTER_LABELS[s]}
                 </option>
               ))}
             </select>
           </label>
-        )}
-        <label className="space-y-1 text-sm">
-          <span className="block font-medium">Status</span>
-          <select name="status" defaultValue={filters.status} className={select}>
-            {STATUS_FILTERS.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_FILTER_LABELS[s]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="space-y-1 text-sm">
-          <span className="block font-medium">Payment</span>
-          <select name="payment" defaultValue={filters.payment ?? ""} className={select}>
-            <option value="">Any</option>
-            {PAYMENT_STATUSES.map((p) => (
-              <option key={p} value={p}>
-                {PAYMENT_STATUS_LABELS[p]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="submit"
-          className="rounded-md bg-neutral-900 px-4 py-1.5 text-sm font-medium text-white"
-        >
-          Filter
-        </button>
-        <Link href="/admin/orders" className="py-1.5 text-sm text-neutral-600 hover:underline">
-          Clear
-        </Link>
-      </form>
+          <label className="space-y-1 text-sm">
+            <span className="block font-medium">Payment</span>
+            <select name="payment" defaultValue={filters.payment ?? ""} className={select}>
+              <option value="">Any</option>
+              {PAYMENT_STATUSES.map((p) => (
+                <option key={p} value={p}>
+                  {PAYMENT_STATUS_LABELS[p]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="submit"
+            className="btn-primary"
+          >
+            Filter
+          </button>
+          <Link href="/admin/orders" className="link flex min-h-11 items-center text-sm">
+            Clear
+          </Link>
+        </form>
+      </details>
 
       {orders.length === 0 && (
         <p className="text-sm text-neutral-500">No orders match. Try clearing the filters.</p>
@@ -130,41 +135,34 @@ async function OrderList({ searchParams }: { searchParams: SearchParams }) {
 
       {[...days].map(([day, group]) => (
         <section key={day} className="space-y-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+          <h2 className="section-title">
             {day === today ? "Today, " : ""}
             {formatServiceDate(day)} ({group.length})
           </h2>
-          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+          <ul className="card overflow-hidden divide-y divide-neutral-200">
             {group.map((o) => (
               <li key={o.id}>
                 <Link
                   href={`/admin/orders/${o.id}`}
-                  className="grid gap-x-4 gap-y-1 p-4 hover:bg-neutral-50 sm:grid-cols-[6rem_1fr_auto]"
+                  className="block p-4 hover:bg-neutral-50"
                 >
-                  <span className="font-mono text-sm font-medium">{o.reference}</span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">
-                      {o.businessName ?? o.customerName ?? "No name"}
-                    </span>
-                    <span className="block text-sm text-neutral-600">
-                      {formatSlotTime(o.startTime, o.endTime)} ·{" "}
-                      {o.fulfilment === "delivery" ? "Delivery" : "Pickup"} · {o.totalServes} servings
-                    </span>
-                  </span>
-                  <span className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    <span className="text-sm font-medium tabular-nums">{formatCents(o.totalCents)}</span>
-                    <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-700">
-                      {o.paymentMethod === "invoice" ? "Invoice" : PAYMENT_STATUS_LABELS[o.paymentStatus]}
-                    </span>
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="truncate font-semibold">{o.businessName ?? o.customerName ?? "No name"}</span>
                     {awaitingPayment(o) ? (
-                      <span className="rounded border border-dashed border-neutral-400 px-1.5 py-0.5 text-xs text-neutral-600">
-                        Awaiting payment
-                      </span>
+                      <span className="badge shrink-0 bg-neutral-100 text-neutral-700">Awaiting payment</span>
                     ) : (
-                      <span className={`rounded px-1.5 py-0.5 text-xs ${STATUS_STYLES[o.status] ?? ""}`}>
+                      <span className={`badge shrink-0 ${STATUS_STYLES[o.status] ?? ""}`}>
                         {statusLabel(o.status, o.fulfilment)}
                       </span>
                     )}
+                  </span>
+                  <span className="block text-sm text-neutral-700">
+                    {formatSlotTime(o.startTime, o.endTime)} · {o.fulfilment === "delivery" ? "Delivery" : "Pickup"} ·{" "}
+                    {o.totalServes} servings
+                  </span>
+                  <span className="block text-sm text-neutral-500">
+                    {o.reference} · {formatCents(o.totalCents)} ·{" "}
+                    {o.paymentMethod === "invoice" ? "Invoice" : PAYMENT_STATUS_LABELS[o.paymentStatus]}
                   </span>
                 </Link>
               </li>

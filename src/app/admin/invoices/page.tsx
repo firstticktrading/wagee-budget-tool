@@ -49,14 +49,14 @@ async function Invoices({ searchParams }: { searchParams: SearchParams }) {
   return (
     <main className="space-y-8">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Invoices</h1>
+        <h1 className="page-title">Invoices</h1>
         <p className="mt-1 text-sm text-neutral-600">
           Bill the businesses that add orders to their invoice. You check each invoice before it goes.
         </p>
       </header>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Ready to invoice</h2>
+        <h2 className="section-title">Ready to invoice</h2>
         <form className="flex flex-wrap items-end gap-3">
           <label className="space-y-1 text-sm">
             <span className="block font-medium">Orders for food up to and including</span>
@@ -66,10 +66,10 @@ async function Invoices({ searchParams }: { searchParams: SearchParams }) {
               max={today}
               defaultValue={upTo}
               required
-              className="rounded-md border border-neutral-300 px-2 py-1.5 text-base"
+              className="field w-auto"
             />
           </label>
-          <button type="submit" className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium">
+          <button type="submit" className="btn-secondary">
             Show
           </button>
         </form>
@@ -78,7 +78,7 @@ async function Invoices({ searchParams }: { searchParams: SearchParams }) {
             Nothing to invoice up to {formatInvoiceDate(upTo)}. Pick a later day to include newer orders.
           </p>
         ) : (
-          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+          <ul className="card divide-y divide-neutral-200">
             {waiting.map((w) => (
               <li key={w.accountId} className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div>
@@ -95,10 +95,10 @@ async function Invoices({ searchParams }: { searchParams: SearchParams }) {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">All invoices</h2>
+        <h2 className="section-title">All invoices</h2>
         {all.length === 0 && <p className="text-sm text-neutral-500">None yet.</p>}
         {all.length > 0 && (
-          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+          <ul className="card divide-y divide-neutral-200">
             {all.map(({ invoice, businessName }) => {
               const state = invoiceState(invoice, now);
               return (
@@ -118,7 +118,7 @@ async function Invoices({ searchParams }: { searchParams: SearchParams }) {
                     </span>
                     <span className="flex items-center gap-2">
                       <span className="text-sm font-medium tabular-nums">{formatCents(invoice.totalCents)}</span>
-                      <span className={`rounded px-1.5 py-0.5 text-xs ${STATUS_STYLES[state]}`}>
+                      <span className={`badge ${STATUS_STYLES[state]}`}>
                         {INVOICE_STATUS_LABELS[state]}
                       </span>
                     </span>

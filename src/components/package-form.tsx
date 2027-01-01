@@ -21,7 +21,7 @@ export type PackageFormValues = {
   choiceLines: string;
 };
 
-const field = "w-full rounded-lg border border-neutral-300 px-3 py-2 text-base";
+const field = "field";
 const label = "block text-sm font-medium text-neutral-800";
 const hint = "mt-1 text-xs text-neutral-500";
 
@@ -93,8 +93,8 @@ export function PackageForm({
         </div>
       </div>
 
-      <fieldset className="space-y-4 rounded-xl border border-neutral-200 p-4">
-        <legend className="px-1 text-sm font-semibold">Price</legend>
+      <fieldset className="card space-y-4 p-4">
+        <legend className="card-legend">Price</legend>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -147,8 +147,8 @@ export function PackageForm({
         </div>
       </fieldset>
 
-      <fieldset className="space-y-4 rounded-xl border border-neutral-200 p-4">
-        <legend className="px-1 text-sm font-semibold">Ordering rules</legend>
+      <fieldset className="card space-y-4 p-4">
+        <legend className="card-legend">Ordering rules</legend>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
@@ -198,8 +198,8 @@ export function PackageForm({
         </div>
       </fieldset>
 
-      <fieldset className="space-y-4 rounded-xl border border-neutral-200 p-4">
-        <legend className="px-1 text-sm font-semibold">Choices</legend>
+      <fieldset className="card space-y-4 p-4">
+        <legend className="card-legend">Choices</legend>
 
         <div>
           <label className={label} htmlFor="choiceGroup">
@@ -235,7 +235,7 @@ export function PackageForm({
         </div>
       </fieldset>
 
-      <label className="flex items-center gap-3 rounded-xl border border-neutral-200 p-4">
+      <label className="flex items-center gap-3 card p-4">
         <input
           type="checkbox"
           name="active"
@@ -254,7 +254,7 @@ export function PackageForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+          className="btn-primary"
         >
           {pending ? "Saving…" : submitLabel}
         </button>

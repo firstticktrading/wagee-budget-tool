@@ -34,10 +34,9 @@ async function AccountList() {
   return (
     <main className="space-y-8">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Accounts</h1>
+        <h1 className="page-title">Accounts</h1>
         <p className="mt-1 text-sm text-neutral-600">
-          Businesses apply at <code>/account/apply</code>. Approve them here, and decide
-          which may pay on invoice.
+          Approve businesses that apply, and decide which may pay on invoice.
         </p>
       </header>
 
@@ -49,10 +48,10 @@ async function AccountList() {
         if (group.length === 0) return null;
         return (
           <section key={status} className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+            <h2 className="section-title">
               {ACCOUNT_STATUS_LABELS[status]} ({group.length})
             </h2>
-            <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+            <ul className="card divide-y divide-neutral-200">
               {group.map((a) => (
                 <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                   <div className="min-w-0">
@@ -69,7 +68,7 @@ async function AccountList() {
                     </p>
                   </div>
                   {a.invoicingEnabled && (
-                    <span className="rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-900">
+                    <span className="badge bg-green-100 text-green-900">
                       Invoiced, {a.paymentTermsDays} days
                     </span>
                   )}

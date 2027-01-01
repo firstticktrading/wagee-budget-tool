@@ -52,7 +52,7 @@ async function MenuList() {
     <main className="space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Menu</h1>
+          <h1 className="page-title">Menu</h1>
           <p className="mt-1 text-sm text-neutral-600">
             {rows.length} items &middot; {rows.filter((r) => r.active).length} on the
             menu
@@ -60,7 +60,7 @@ async function MenuList() {
         </div>
         <Link
           href="/admin/menu/new"
-          className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white"
+          className="btn-primary"
         >
           Add item
         </Link>
@@ -81,11 +81,11 @@ async function MenuList() {
 
       {[...byCategory.entries()].map(([category, items]) => (
         <section key={category} className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+          <h2 className="section-title">
             {category}
           </h2>
 
-          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+          <ul className="card divide-y divide-neutral-200">
             {items.map((item) => {
               const choices = choiceCount.get(item.id) ?? 0;
               const needsServes = item.mode !== "per_head" && item.serves === null;
@@ -104,12 +104,12 @@ async function MenuList() {
                         {item.name}
                       </Link>
                       {!item.active ? (
-                        <span className="rounded bg-neutral-200 px-1.5 py-0.5 text-xs text-neutral-700">
+                        <span className="badge bg-neutral-200 text-neutral-700">
                           Retired
                         </span>
                       ) : null}
                       {needsServes ? (
-                        <span className="rounded bg-amber-200 px-1.5 py-0.5 text-xs text-amber-900">
+                        <span className="badge bg-amber-200 text-amber-900">
                           Feeds ?
                         </span>
                       ) : null}
@@ -134,7 +134,7 @@ async function MenuList() {
                     />
                     <button
                       type="submit"
-                      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm"
+                      className="btn-secondary"
                     >
                       {item.active ? "Retire" : "Restore"}
                     </button>

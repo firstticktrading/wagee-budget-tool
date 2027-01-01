@@ -54,7 +54,7 @@ async function EditPackageForm({ params }: { params: Promise<{ id: string }> }) 
 
   return (
     <main className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{item.name}</h1>
+      <h1 className="page-title">{item.name}</h1>
       <PackageForm
         action={updatePackage}
         submitLabel="Save changes"

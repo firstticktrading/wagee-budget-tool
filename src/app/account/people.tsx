@@ -13,7 +13,7 @@ import {
 } from "./actions";
 
 const initial: PeopleState = { error: null, saved: false };
-const input = "w-full rounded-md border border-neutral-300 px-3 py-2 text-base";
+const input = "field";
 
 export type PersonRow = {
   id: string;
@@ -44,7 +44,7 @@ function LimitFields({ limit, period }: { limit: string; period: SpendLimitPerio
         name="spendLimitPeriod"
         defaultValue={period ?? "per_week"}
         aria-label="Spend Limit period"
-        className="rounded-md border border-neutral-300 px-2 py-2 text-base"
+        className="field w-auto"
       >
         {SPEND_LIMIT_PERIODS.map((p) => (
           <option key={p} value={p}>
@@ -81,69 +81,74 @@ function Ticks({ authorised, admin, locked }: { authorised: boolean; admin: bool
 export function PersonForm({ person }: { person: PersonRow }) {
   const [state, action, pending] = useActionState(updateOrdererAction, initial);
   return (
-    <form action={action} className="space-y-3 p-4">
-      <input type="hidden" name="ordererId" value={person.id} />
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <input
-          name="name"
-          defaultValue={person.name}
-          aria-label="Name"
-          className="-ml-1 w-full min-w-0 rounded-md border border-transparent px-1 py-0.5 text-base font-medium hover:border-neutral-300 sm:w-auto sm:flex-1"
-        />
-        <span className="text-sm text-neutral-500">
-          {person.email}
-          {person.isYou && " (you)"}
+    <details>
+      <summary className="flex min-h-11 items-center justify-between gap-3 p-4">
+        <span className="min-w-0">
+          <span className="block font-medium">
+            {person.name}
+            {person.isYou && <span className="font-normal text-neutral-500"> (you)</span>}
+          </span>
+          <span className="block truncate text-sm text-neutral-600">{person.email}</span>
         </span>
-      </div>
-      <Ticks authorised={person.authorised} admin={person.isAccountAdmin} locked={person.isYou} />
-      <LimitFields limit={person.spendLimit} period={person.spendLimitPeriod} />
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium disabled:opacity-60"
-        >
-          {pending ? "Saving…" : "Save"}
-        </button>
-        {state.error && <p className="text-sm text-red-700">{state.error}</p>}
-        {state.saved && !state.error && <p className="text-sm text-green-700">Saved</p>}
-      </div>
-    </form>
+        <span className="shrink-0 text-right text-sm text-neutral-600">
+          {person.authorised ? "Can use the invoice" : "Card only"}
+          <span className="link block">Change</span>
+        </span>
+      </summary>
+      <form action={action} className="space-y-4 px-4 pb-4">
+        <input type="hidden" name="ordererId" value={person.id} />
+        <label className="block space-y-1 text-sm">
+          <span className="block font-medium">Name</span>
+          <input name="name" defaultValue={person.name} className={input} />
+        </label>
+        <Ticks authorised={person.authorised} admin={person.isAccountAdmin} locked={person.isYou} />
+        <LimitFields limit={person.spendLimit} period={person.spendLimitPeriod} />
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={pending}
+            className="btn-secondary"
+          >
+            {pending ? "Saving…" : "Save"}
+          </button>
+          {state.error && <p className="text-sm text-red-700">{state.error}</p>}
+          {state.saved && !state.error && <p className="text-sm text-green-700">Saved</p>}
+        </div>
+      </form>
+    </details>
   );
 }
 
 export function AddPersonForm() {
   const [state, action, pending] = useActionState(addOrdererAction, initial);
   return (
-    <form
-      action={action}
-      className="space-y-3 rounded-xl border border-dashed border-neutral-300 p-4"
-    >
-      <p className="text-sm font-medium">Add someone</p>
-      <input name="name" placeholder="Name" required className={input} aria-label="Name" />
-      <input
-        name="email"
-        type="email"
-        placeholder="Work email"
-        required
-        className={input}
-        aria-label="Work email"
-      />
-      <Ticks authorised admin={false} locked={false} />
-      <LimitFields limit="" period={null} />
-      {state.error && <p className="text-sm text-red-700">{state.error}</p>}
-      {state.saved && !state.error && (
-        <p className="text-sm text-green-700">
-          Added. They can now sign in with that email.
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-      >
-        {pending ? "Adding…" : "Add"}
-      </button>
-    </form>
+    <details className="card">
+      <summary className="link flex min-h-11 items-center p-4">+ Add someone</summary>
+      <form action={action} className="space-y-4 px-4 pb-4">
+        <label className="block space-y-1 text-sm">
+          <span className="block font-medium">Name</span>
+          <input name="name" required className={input} />
+        </label>
+        <label className="block space-y-1 text-sm">
+          <span className="block font-medium">Work email</span>
+          <input name="email" type="email" required className={input} />
+        </label>
+        <Ticks authorised admin={false} locked={false} />
+        <LimitFields limit="" period={null} />
+        {state.error && <p className="text-sm text-red-700">{state.error}</p>}
+        {state.saved && !state.error && (
+          <p className="text-sm text-green-700">
+            Added. They can now sign in with that email.
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={pending}
+          className="btn-primary"
+        >
+          {pending ? "Adding…" : "Add"}
+        </button>
+      </form>
+    </details>
   );
 }

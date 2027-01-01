@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useCart, writeCart } from "./cart-store";
 import {
   type CartEntry,
@@ -57,47 +57,62 @@ export function Shop({ cafe, menu }: { cafe: ShopCafe; menu: MenuPackage[] }) {
   }
 
   const itemCount = lines.length;
+  const categories = [...byCategory.keys()];
+  const shortestNotice = menu.length > 0 ? Math.min(...menu.map((p) => p.leadTimeDays)) : 0;
+  const inCart = new Map<string, number>();
+  for (const line of lines) inCart.set(line.packageId, (inCart.get(line.packageId) ?? 0) + line.quantity);
 
   return (
     <>
-      <div className="space-y-10 pb-28">
-        {[...byCategory.entries()].map(([category, items]) => (
-          <section key={category} className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
-              {category}
-            </h2>
-            <ul className="space-y-3">
-              {items.map((pkg) => (
-                <PackageCard
-                  key={pkg.id}
-                  pkg={pkg}
-                  onAdd={(entry) => writeCart(addToCart(cart, entry, menu))}
-                />
-              ))}
-            </ul>
-          </section>
-        ))}
+      <div className="pb-28">
+        {categories.length > 1 ? <CategoryBar categories={categories} /> : null}
+        <div className="space-y-10 pt-6">
+          {[...byCategory.entries()].map(([category, items], i) => (
+            <section key={category} id={categoryId(i)} className="scroll-mt-20 space-y-3 sm:scroll-mt-32">
+              <h2 className="section-title">{category}</h2>
+              <ul className="card divide-y divide-neutral-200">
+                {items.map((pkg) => (
+                  <PackageRow
+                    key={pkg.id}
+                    pkg={pkg}
+                    inCart={inCart.get(pkg.id) ?? 0}
+                    needsExtraNotice={pkg.leadTimeDays > shortestNotice}
+                    onAdd={(entry) => writeCart(addToCart(cart, entry, menu))}
+                  />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       </div>
 
-      {itemCount > 0 || dropped.length > 0 ? (
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-neutral-200 bg-white shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
-          <div className="mx-auto w-full max-w-2xl px-4 py-3">
-            <button
-              type="button"
-              onClick={() => setOpen((o) => !o)}
-              aria-expanded={open}
-              className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-neutral-900 px-4 text-left text-white"
-            >
-              <span className="font-medium">
-                Cart &middot; {itemCount} {itemCount === 1 ? "item" : "items"}
-              </span>
-              <span className="font-semibold">{formatCents(priced.totalCents)}</span>
-            </button>
+      {open && itemCount > 0 ? (
+        <div aria-hidden className="fixed inset-0 z-10 bg-neutral-900/40" onClick={() => setOpen(false)} />
+      ) : null}
 
+      {itemCount > 0 || dropped.length > 0 ? (
+        <div
+          className={`fixed inset-x-0 bottom-0 z-20 pb-[env(safe-area-inset-bottom)] ${
+            open ? "rounded-t-2xl bg-white shadow-xl sm:mx-auto sm:max-w-2xl" : ""
+          }`}
+        >
+          <div className="mx-auto w-full max-w-2xl px-4 py-3">
             {open ? (
-              <div className="mt-3 max-h-[60vh] space-y-4 overflow-y-auto pb-1">
+              <div className="max-h-[75vh] space-y-4 overflow-y-auto pb-1">
+                <div className="flex items-center justify-between">
+                  <h2 className="section-title">Your cart</h2>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    aria-expanded
+                    className="link min-h-11 px-2 text-sm"
+                  >
+                    Close
+                  </button>
+                </div>
+
                 {dropped.length > 0 ? (
-                  <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
                     {dropped.length === 1
                       ? "An item in your cart is no longer on the menu and was removed."
                       : `${dropped.length} items in your cart are no longer on the menu and were removed.`}{" "}
@@ -116,46 +131,50 @@ export function Shop({ cafe, menu }: { cafe: ShopCafe; menu: MenuPackage[] }) {
 
                 <ul className="divide-y divide-neutral-200">
                   {lines.map((line) => (
-                    <li key={line.key} className="space-y-2 py-3">
+                    <li key={line.key} className="space-y-3 py-4 first:pt-0">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="font-medium">{line.name}</p>
                           {line.choiceName ? (
                             <p className="text-sm text-neutral-600">{line.choiceName}</p>
                           ) : null}
-                          <p className="text-sm text-neutral-500">
-                            {quantityLabel(line.mode, line.quantity)}
-                            {line.minQuantity > 1 ? ` · minimum ${line.minQuantity}` : ""}
-                          </p>
                         </div>
+                        <p className="shrink-0 font-medium tabular-nums">
+                          {formatCents(line.unitPriceCents * line.quantity)}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <Stepper
+                          label={quantityLabel(line.mode, line.quantity)}
+                          onChange={(by) => writeCart(setQuantity(cart, line.key, line.quantity + by, menu))}
+                          decreaseLabel={
+                            line.quantity - 1 < line.minQuantity
+                              ? `Remove ${line.name}`
+                              : `One fewer ${line.name}`
+                          }
+                          increaseLabel={`One more ${line.name}`}
+                        />
                         <button
                           type="button"
                           onClick={() => writeCart(removeFromCart(cart, line.key))}
-                          className="min-h-11 shrink-0 px-2 text-sm text-neutral-600 underline"
+                          className="min-h-11 shrink-0 px-2 text-sm text-neutral-600 hover:underline"
                         >
                           Remove
                         </button>
                       </div>
-                      <Stepper
-                        quantity={line.quantity}
-                        min={line.minQuantity}
-                        onChange={(q) => writeCart(setQuantity(cart, line.key, q, menu))}
-                        decreaseLabel={
-                          line.quantity - 1 < line.minQuantity
-                            ? `Remove ${line.name}`
-                            : `One fewer ${line.name}`
-                        }
-                        increaseLabel={`One more ${line.name}`}
-                      />
+                      {line.minQuantity > 1 && line.quantity === line.minQuantity ? (
+                        <p className="text-sm text-neutral-500">
+                          {quantityLabel(line.mode, line.minQuantity)} is the minimum.
+                        </p>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
 
                 {earliest ? (
-                  <div className="rounded-lg bg-neutral-100 px-3 py-2 text-sm">
+                  <div className="rounded-xl bg-brand-soft px-4 py-3 text-sm">
                     <p>
-                      Earliest we can serve this order:{" "}
-                      <strong>{formatServiceDate(earliest)}</strong>
+                      Earliest we can serve this order: <strong>{formatServiceDate(earliest)}</strong>
                     </p>
                     {drivers.length > 0 ? (
                       <p className="mt-1 text-neutral-600">
@@ -168,39 +187,36 @@ export function Shop({ cafe, menu }: { cafe: ShopCafe; menu: MenuPackage[] }) {
                   </div>
                 ) : null}
 
-                <dl className="space-y-1 text-sm">
-                  <div className="flex justify-between">
-                    <dt className="text-neutral-600">Subtotal</dt>
-                    <dd>{formatCents(priced.subtotalCents)}</dd>
-                  </div>
-                  <div className="flex justify-between font-semibold">
-                    <dt>Total</dt>
-                    <dd>{formatCents(priced.totalCents)}</dd>
-                  </div>
-                  <div className="flex justify-between text-neutral-500">
-                    <dt>Includes GST</dt>
-                    <dd>{formatCents(priced.gstCents)}</dd>
-                  </div>
-                  {priced.totalServes > 0 ? (
-                    <div className="flex justify-between text-neutral-500">
-                      <dt>Feeds</dt>
-                      <dd>about {priced.totalServes}</dd>
-                    </div>
-                  ) : null}
-                </dl>
-                <p className="text-xs text-neutral-500">
-                  Delivery and any {cafe.name} fees are worked out at checkout.
-                </p>
+                <div className="space-y-1">
+                  <p className="flex justify-between text-lg font-semibold">
+                    <span>Total</span>
+                    <span className="tabular-nums">{formatCents(priced.totalCents)}</span>
+                  </p>
+                  <p className="text-sm text-neutral-600">
+                    Includes {formatCents(priced.gstCents)} GST.
+                    {priced.totalServes > 0 ? ` Feeds about ${priced.totalServes}.` : ""}
+                    {deliveryNote(cafe.rules) ? ` ${deliveryNote(cafe.rules)}` : ""}
+                  </p>
+                </div>
                 {lines.length > 0 ? (
-                  <Link
-                    href="/checkout"
-                    className="flex min-h-12 w-full items-center justify-center rounded-xl bg-neutral-900 px-4 font-medium text-white"
-                  >
+                  <Link href="/checkout" className="btn-primary min-h-12 w-full text-base">
                     Go to checkout
                   </Link>
                 ) : null}
               </div>
-            ) : null}
+            ) : (
+              <button
+                type="button"
+                onClick={() => setOpen(true)}
+                aria-expanded={false}
+                className="btn-primary min-h-14 w-full justify-between gap-3 text-base shadow-lg"
+              >
+                <span>
+                  View cart &middot; {itemCount} {itemCount === 1 ? "item" : "items"}
+                </span>
+                <span className="tabular-nums">{formatCents(priced.totalCents)}</span>
+              </button>
+            )}
           </div>
         </div>
       ) : null}
@@ -208,124 +224,194 @@ export function Shop({ cafe, menu }: { cafe: ShopCafe; menu: MenuPackage[] }) {
   );
 }
 
-function PackageCard({
+const categoryId = (index: number) => `menu-${index + 1}`;
+
+/** What delivery costs, said before checkout so the fee is never a surprise. */
+function deliveryNote(rules: DeliveryRules): string | null {
+  if (!rules.deliveryEnabled) return null;
+  if (rules.deliveryFeeCents === 0) return "Delivery is free.";
+  return `Delivery is ${formatCents(rules.deliveryFeeCents)}, or free over ${formatCents(rules.deliveryFreeOverCents)}.`;
+}
+
+/** Jumps to a part of the menu. Stays at the top of the screen and marks where you are. */
+function CategoryBar({ categories }: { categories: string[] }) {
+  const [current, setCurrent] = useState(0);
+  const bar = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const sections = categories.map((_, i) => document.getElementById(categoryId(i)));
+    const update = () => {
+      // The last section whose heading has passed under the bar. At the very
+      // bottom it is the last one, which may be too short to reach the top.
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      const passed = sections.filter((s) => s && s.getBoundingClientRect().top < 140).length;
+      setCurrent(atEnd && window.scrollY > 0 ? sections.length - 1 : Math.max(0, passed - 1));
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [categories.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    // Moves only the bar sideways; scrollIntoView could also move the page.
+    const link = bar.current?.children[current] as HTMLElement | undefined;
+    if (link) bar.current?.scrollTo({ left: link.offsetLeft - 16, behavior: "smooth" });
+  }, [current]);
+
+  return (
+    <nav
+      ref={bar}
+      aria-label="Menu sections"
+      className="no-scrollbar sticky top-0 z-[5] -mx-4 flex gap-2 overflow-x-auto border-b border-neutral-200 bg-page px-4 py-2 sm:flex-wrap sm:gap-1"
+    >
+      {categories.map((category, i) => (
+        <a
+          key={category}
+          href={`#${categoryId(i)}`}
+          aria-current={i === current ? "true" : undefined}
+          className={`flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium ${
+            i === current ? "bg-brand text-white" : "text-neutral-700 hover:bg-neutral-200"
+          }`}
+        >
+          {category}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+/** One thing on the menu. The choice and quantity stay tucked away until "Add" is pressed. */
+function PackageRow({
   pkg,
+  inCart,
+  needsExtraNotice,
   onAdd,
 }: {
   pkg: MenuPackage;
+  inCart: number;
+  /** True when this needs more notice than most of the menu, so it is worth saying. */
+  needsExtraNotice: boolean;
   onAdd: (entry: CartEntry) => void;
 }) {
+  const [choosing, setChoosing] = useState(false);
   const [choiceId, setChoiceId] = useState("");
   const [quantity, setQuantityState] = useState(pkg.minQuantity);
 
   const needsChoice = pkg.choices.length > 0;
   const serves = servesLabel(pkg);
   const groupName = pkg.choices[0]?.groupName ?? "Choice";
+  const choice = pkg.choices.find((c) => c.id === choiceId);
+  const facts = [
+    serves,
+    pkg.minQuantity > 1 ? `min ${pkg.minQuantity}` : null,
+    needsExtraNotice ? `${pkg.leadTimeDays}\u00a0days’\u00a0notice` : null,
+  ].filter(Boolean);
 
   return (
-    <li className="space-y-3 rounded-xl border border-neutral-200 p-4">
-      <div className="space-y-1">
-        <h3 className="font-medium">{pkg.name}</h3>
-        <p className="text-sm font-medium">
-          {priceLabel(pkg)}
-          {serves ? <span className="font-normal text-neutral-600"> &middot; {serves}</span> : null}
-        </p>
-        {pkg.description ? (
-          <p className="text-sm text-neutral-600">{pkg.description}</p>
-        ) : null}
-        {pkg.allergens ? (
-          <p className="text-xs text-neutral-500">Allergens: {pkg.allergens}</p>
-        ) : null}
-        <p className="text-xs text-neutral-500">
-          {pkg.leadTimeDays} {pkg.leadTimeDays === 1 ? "day’s" : "days’"} notice
-          {pkg.minQuantity > 1 ? ` · minimum ${quantityLabel(pkg.mode, pkg.minQuantity)}` : ""}
-        </p>
-      </div>
-
-      {needsChoice ? (
-        <label className="block text-sm">
-          <span className="mb-1 block text-neutral-600">{groupName}</span>
-          <select
-            value={choiceId}
-            onChange={(e) => setChoiceId(e.target.value)}
-            className="min-h-11 w-full rounded-lg border border-neutral-300 bg-white px-3"
-          >
-            <option value="">Choose&hellip;</option>
-            {pkg.choices.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-                {c.priceDeltaCents !== 0
-                  ? ` (${c.priceDeltaCents > 0 ? "+" : "-"}${formatCents(Math.abs(c.priceDeltaCents))})`
-                  : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Stepper
-          quantity={quantity}
-          min={pkg.minQuantity}
-          onChange={(q) => setQuantityState(Math.max(pkg.minQuantity, q))}
-          decreaseLabel={`One fewer ${pkg.name}`}
-          increaseLabel={`One more ${pkg.name}`}
-          unit={quantityLabel(pkg.mode, quantity)}
-        />
+    <li className="p-4">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 space-y-1">
+          <h3 className="font-semibold">{pkg.name}</h3>
+          {pkg.description ? <p className="text-sm text-neutral-600">{pkg.description}</p> : null}
+          <p className="text-sm">
+            <span className="font-medium">{priceLabel(pkg)}</span>
+            {facts.length > 0 ? <span className="text-neutral-600"> &middot; {facts.join(" · ")}</span> : null}
+          </p>
+          {pkg.allergens ? <p className="text-sm text-neutral-600">Allergens: {pkg.allergens}</p> : null}
+          {inCart > 0 ? (
+            <p role="status" className="text-sm font-medium text-brand">
+              ✓ {quantityLabel(pkg.mode, inCart)} in your cart
+            </p>
+          ) : null}
+        </div>
         <button
           type="button"
-          disabled={needsChoice && choiceId === ""}
-          onClick={() => {
-            onAdd({ packageId: pkg.id, choiceId: needsChoice ? choiceId : null, quantity });
-            setQuantityState(pkg.minQuantity);
-            setChoiceId("");
-          }}
-          className="min-h-11 rounded-lg bg-neutral-900 px-5 text-sm font-medium text-white disabled:bg-neutral-300"
+          aria-expanded={choosing}
+          aria-label={choosing ? `Close ${pkg.name}` : `Add ${pkg.name}`}
+          onClick={() => setChoosing((c) => !c)}
+          className={`btn-secondary shrink-0 ${choosing ? "text-neutral-600" : "border-brand text-brand"}`}
         >
-          Add to cart
+          {choosing ? "Close" : "Add"}
         </button>
       </div>
+
+      {choosing ? (
+        <div className="mt-4 space-y-3">
+          {needsChoice ? (
+            <label className="block text-sm">
+              <span className="mb-1 block font-medium">{groupName}</span>
+              <select value={choiceId} onChange={(e) => setChoiceId(e.target.value)} className="field">
+                <option value="">Choose&hellip;</option>
+                {pkg.choices.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                    {c.priceDeltaCents !== 0
+                      ? ` (${c.priceDeltaCents > 0 ? "+" : "-"}${formatCents(Math.abs(c.priceDeltaCents))})`
+                      : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Stepper
+              label={quantityLabel(pkg.mode, quantity)}
+              atMinimum={quantity <= pkg.minQuantity}
+              onChange={(by) => setQuantityState(Math.max(pkg.minQuantity, quantity + by))}
+              decreaseLabel={`One fewer ${pkg.name}`}
+              increaseLabel={`One more ${pkg.name}`}
+            />
+            <button
+              type="button"
+              disabled={needsChoice && !choice}
+              onClick={() => {
+                onAdd({ packageId: pkg.id, choiceId: needsChoice ? choiceId : null, quantity });
+                setQuantityState(pkg.minQuantity);
+                setChoiceId("");
+                setChoosing(false);
+              }}
+              className="btn-primary grow sm:grow-0"
+            >
+              {needsChoice && !choice
+                ? "Pick an option above"
+                : `Add to cart · ${formatCents((pkg.priceCents + (choice?.priceDeltaCents ?? 0)) * quantity)}`}
+            </button>
+          </div>
+        </div>
+      ) : null}
     </li>
   );
 }
 
 function Stepper({
-  quantity,
-  min,
+  label,
+  atMinimum = false,
   onChange,
   decreaseLabel,
   increaseLabel,
-  unit,
 }: {
-  quantity: number;
-  min: number;
-  onChange: (quantity: number) => void;
+  label: string;
+  /** Stops at the minimum on the menu. In the cart, going below it removes the line (see setQuantity). */
+  atMinimum?: boolean;
+  onChange: (by: 1 | -1) => void;
   decreaseLabel: string;
   increaseLabel: string;
-  unit?: string;
 }) {
-  const button =
-    "flex size-11 items-center justify-center rounded-lg border border-neutral-300 text-lg disabled:opacity-40";
+  const button = "flex size-11 items-center justify-center rounded-full text-xl text-brand disabled:text-neutral-400";
   return (
-    <div className="flex items-center gap-2">
+    <div className="inline-flex items-center rounded-full border border-neutral-300 bg-white">
       <button
         type="button"
         aria-label={decreaseLabel}
-        // In the card the stepper stops at the minimum; in the cart, going
-        // below it removes the line (see setQuantity).
-        disabled={unit !== undefined && quantity <= min}
-        onClick={() => onChange(quantity - 1)}
+        disabled={atMinimum}
+        onClick={() => onChange(-1)}
         className={button}
       >
         &minus;
       </button>
-      <span className="min-w-16 text-center text-sm tabular-nums">{unit ?? quantity}</span>
-      <button
-        type="button"
-        aria-label={increaseLabel}
-        onClick={() => onChange(quantity + 1)}
-        className={button}
-      >
+      <span className="min-w-18 text-center text-sm font-medium tabular-nums">{label}</span>
+      <button type="button" aria-label={increaseLabel} onClick={() => onChange(1)} className={button}>
         +
       </button>
     </div>

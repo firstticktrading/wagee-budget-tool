@@ -8,10 +8,10 @@ import {
   type CafeSettingsInput,
 } from "@/domain/cafe-settings";
 
-const field = "w-full rounded-lg border border-neutral-300 px-3 py-2 text-base";
+const field = "field";
 const label = "block text-sm font-medium text-neutral-800";
 const hint = "mt-1 text-xs text-neutral-500";
-const section = "space-y-4 rounded-xl border border-neutral-200 p-4 sm:p-5";
+const section = "card space-y-4 p-4 sm:p-5";
 
 const TIMEZONE_LABELS: Record<string, string> = {
   "Australia/Melbourne": "Melbourne (VIC)",
@@ -69,7 +69,7 @@ export function CafeSettingsForm({
       ) : null}
 
       <fieldset className={section}>
-        <legend className="px-1 text-base font-semibold">Cafe details</legend>
+        <legend className="card-legend">Cafe details</legend>
         <div>
           <label className={label} htmlFor="name">
             Cafe name
@@ -167,7 +167,7 @@ export function CafeSettingsForm({
       </fieldset>
 
       <fieldset className={section}>
-        <legend className="px-1 text-base font-semibold">Delivery</legend>
+        <legend className="card-legend">Delivery</legend>
         <label className="flex items-center gap-3 text-sm font-medium text-neutral-800">
           <input
             type="checkbox"
@@ -223,7 +223,7 @@ export function CafeSettingsForm({
       </fieldset>
 
       <fieldset className={section}>
-        <legend className="px-1 text-base font-semibold">Orders and Quotes</legend>
+        <legend className="card-legend">Orders and Quotes</legend>
         <div className="max-w-xs">
           <label className={label} htmlFor="orderPrefix">
             Order number prefix
@@ -257,7 +257,7 @@ export function CafeSettingsForm({
       </fieldset>
 
       <fieldset className={section}>
-        <legend className="px-1 text-base font-semibold">Invoices</legend>
+        <legend className="card-legend">Invoices</legend>
         <div>
           <label className={label} htmlFor="invoicePaymentDetails">
             How to pay an invoice
@@ -280,7 +280,7 @@ export function CafeSettingsForm({
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-lg bg-neutral-900 px-4 py-3 text-base font-medium text-white disabled:opacity-60 sm:w-auto"
+        className="btn-primary w-full sm:w-auto"
       >
         {pending ? "Saving…" : "Save settings"}
       </button>

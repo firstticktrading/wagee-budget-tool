@@ -55,10 +55,10 @@ async function AccountDetail({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="space-y-8">
       <header className="space-y-2">
-        <Link href="/admin/accounts" className="text-sm text-neutral-500 hover:underline">
+        <Link href="/admin/accounts" className="link text-sm">
           ← Accounts
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">{account.businessName}</h1>
+        <h1 className="page-title">{account.businessName}</h1>
         <p className="text-sm text-neutral-600">
           {ACCOUNT_STATUS_LABELS[account.status]}
           {account.approvedAt &&
@@ -68,7 +68,7 @@ async function AccountDetail({ params }: { params: Promise<{ id: string }> }) {
         <StatusButtons accountId={account.id} moves={ACCOUNT_STATUS_MOVES[account.status]} />
       </header>
 
-      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+      <dl className="card grid gap-x-6 gap-y-2 p-4 text-sm grid-cols-[auto_1fr]">
         {details.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-neutral-500">{label}</dt>
@@ -78,7 +78,7 @@ async function AccountDetail({ params }: { params: Promise<{ id: string }> }) {
       </dl>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Invoicing</h2>
+        <h2 className="section-title">Invoicing</h2>
         <InvoicingForm
           accountId={account.id}
           approved={account.status === "approved"}
@@ -93,19 +93,19 @@ async function AccountDetail({ params }: { params: Promise<{ id: string }> }) {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">People</h2>
+        <h2 className="section-title">People</h2>
         <p className="text-sm text-neutral-600">
           The Account&rsquo;s admins decide who may order and set Spend Limits. This list is
           for reference at the counter.
         </p>
-        <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+        <ul className="card divide-y divide-neutral-200">
           {people.map((p) => (
             <li key={p.id} className="flex flex-wrap justify-between gap-2 p-3 text-sm">
               <span>
                 <span className="font-medium">{p.name}</span>{" "}
                 <span className="text-neutral-500">{p.email}</span>
                 {p.isAccountAdmin && (
-                  <span className="ml-2 rounded bg-neutral-200 px-1.5 py-0.5 text-xs">Admin</span>
+                  <span className="ml-2 badge bg-neutral-200">Admin</span>
                 )}
               </span>
               <span className={p.authorised ? "" : "text-neutral-400"}>
