@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import type { FormState } from "@/app/admin/menu/actions";
 import { MODE_LABELS, PRICING_MODES } from "@/domain/pricing";
 
@@ -10,12 +10,12 @@ export type PackageFormValues = {
   name: string;
   description: string;
   category: string;
+  allergens: string;
   mode: (typeof PRICING_MODES)[number];
   price: string;
   serves: string;
   leadTimeDays: number;
   minQuantity: number;
-  sortOrder: number;
   active: boolean;
   choiceGroup: string;
   choiceLines: string;
@@ -39,7 +39,17 @@ export function PackageForm({
   const [state, formAction, pending] = useActionState(action, { error: null });
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form
+      action={formAction}
+      // Submitted by hand because React empties a form once its action
+      // returns, which would lose everything typed when one field is refused.
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        startTransition(() => formAction(data));
+      }}
+      className="space-y-6"
+    >
       {values.id ? <input type="hidden" name="id" value={values.id} /> : null}
 
       {state.error ? (
@@ -90,6 +100,24 @@ export function PackageForm({
               <option key={c} value={c} />
             ))}
           </datalist>
+          <p className={hint}>Pick one you already use, or type a new one.</p>
+        </div>
+
+        <div>
+          <label className={label} htmlFor="allergens">
+            Allergens
+          </label>
+          <input
+            id="allergens"
+            name="allergens"
+            defaultValue={values.allergens}
+            placeholder="Gluten, egg, dairy"
+            className={field}
+          />
+          <p className={hint}>
+            Shown to the customer on this item. If you leave it blank, they see nothing
+            about allergens.
+          </p>
         </div>
       </div>
 
@@ -150,7 +178,7 @@ export function PackageForm({
       <fieldset className="card space-y-4 p-4">
         <legend className="card-legend">Ordering rules</legend>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className={label} htmlFor="leadTimeDays">
               Days notice
@@ -179,21 +207,6 @@ export function PackageForm({
               defaultValue={values.minQuantity}
               className={field}
             />
-          </div>
-
-          <div>
-            <label className={label} htmlFor="sortOrder">
-              Position
-            </label>
-            <input
-              id="sortOrder"
-              name="sortOrder"
-              type="number"
-              min={0}
-              defaultValue={values.sortOrder}
-              className={field}
-            />
-            <p className={hint}>Lower shows first.</p>
           </div>
         </div>
       </fieldset>

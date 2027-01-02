@@ -77,8 +77,12 @@ there is a test for token expiry and for single use.
 
 Built and verified against a real database. The list, create and edit screens
 live under `/admin/menu`. A Choice line may carry a signed surcharge
-(`Gluten free +2.50`), parsed by `src/domain/choices.ts`. Do not rebuild this;
-it still needs T1's sign-in in front of it.
+(`Gluten free +2.50`), parsed by `src/domain/choices.ts`. Do not rebuild this.
+The database side is `src/lib/menu-editor.ts`. Saving keeps the row of any Choice
+whose name is unchanged, because Carts remember Choices by id. Order on the menu is
+set with up and down buttons (`src/domain/menu-order.ts`), not typed positions. Not
+built: more than one group of Choices on a Package, tick-box extras, and photos
+(`packages.image_url` exists but nothing reads or writes it).
 
 **Why:** "I can't edit the menu the way I want" is the single best reason this
 project exists. The owner curates the menu, not a developer.

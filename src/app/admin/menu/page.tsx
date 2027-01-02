@@ -5,9 +5,13 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { packageChoices, packages } from "@/db/schema";
 import { formatCents } from "@/domain/money";
+import { QUANTITY_UNITS } from "@/domain/menu-copy";
+import { groupByCategory } from "@/domain/menu-order";
 import { MODE_LABELS } from "@/domain/pricing";
+import { requireManager } from "@/lib/auth/session";
 import { getCurrentCafe } from "@/lib/cafe";
-import { setPackageActive } from "./actions";
+import { ServesForm } from "@/components/admin/serves-form";
+import { moveCategoryAction, movePackageAction, saveServes, setPackageActive } from "./actions";
 
 export default function MenuPage() {
   return (
@@ -21,6 +25,7 @@ async function MenuList() {
   // The admin is always rendered at request time: it shows live data and must
   // never be prerendered or cached.
   await connection();
+  await requireManager();
   const cafe = await getCurrentCafe();
   const db = getDb();
 
@@ -38,11 +43,7 @@ async function MenuList() {
     choiceCount.set(choice.packageId, (choiceCount.get(choice.packageId) ?? 0) + 1);
   }
 
-  const byCategory = new Map<string, typeof rows>();
-  for (const row of rows) {
-    const key = row.category ?? "Uncategorised";
-    byCategory.set(key, [...(byCategory.get(key) ?? []), row]);
-  }
+  const groups = groupByCategory(rows);
 
   // Capacity is counted in servings, so an item with no serves recorded counts
   // as feeding nobody. Worth surfacing rather than hiding.
@@ -69,24 +70,43 @@ async function MenuList() {
       {missingServes.length > 0 ? (
         <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <p className="font-medium">
-            {missingServes.length} items have no &ldquo;feeds how many&rdquo; set.
+            {missingServes.length} {missingServes.length === 1 ? "item has" : "items have"} no &ldquo;feeds how many&rdquo; set.
           </p>
           <p className="mt-1 text-amber-800">
             The kitchen&rsquo;s daily capacity is counted in servings, so these count
             as feeding nobody until you fill them in. Your limit on the number of
-            orders per slot still applies.
+            orders per slot still applies. A rough number is fine, and you can leave
+            any you&rsquo;re not sure of.
           </p>
+          <ServesForm
+            action={saveServes}
+            items={missingServes.map((item) => ({
+              id: item.id,
+              name: item.name,
+              unit: QUANTITY_UNITS[item.mode].one,
+            }))}
+          />
         </div>
       ) : null}
 
-      {[...byCategory.entries()].map(([category, items]) => (
-        <section key={category} className="space-y-3">
-          <h2 className="section-title">
-            {category}
-          </h2>
+      {groups.map(({ category, items }, groupIndex) => (
+        <section key={category ?? ""} className="space-y-3">
+          <div className="flex items-center justify-between gap-3 pr-4">
+            <h2 className="section-title">
+              {category ?? "Uncategorised"}
+            </h2>
+            <MoveButtons
+              action={moveCategoryAction}
+              field="category"
+              value={category ?? ""}
+              label={category ?? "Uncategorised"}
+              first={groupIndex === 0}
+              last={groupIndex === groups.length - 1}
+            />
+          </div>
 
           <ul className="card divide-y divide-neutral-200">
-            {items.map((item) => {
+            {items.map((item, index) => {
               const choices = choiceCount.get(item.id) ?? 0;
               const needsServes = item.mode !== "per_head" && item.serves === null;
 
@@ -123,22 +143,35 @@ async function MenuList() {
                       {item.minQuantity > 1 ? ` · min ${item.minQuantity}` : ""}
                       {choices > 0 ? ` · ${choices} choices` : ""}
                     </p>
+                    {item.allergens ? (
+                      <p className="text-sm text-neutral-600">Allergens: {item.allergens}</p>
+                    ) : null}
                   </div>
 
-                  <form action={setPackageActive}>
-                    <input type="hidden" name="id" value={item.id} />
-                    <input
-                      type="hidden"
-                      name="active"
-                      value={item.active ? "false" : "true"}
+                  <div className="flex items-center gap-2">
+                    <MoveButtons
+                      action={movePackageAction}
+                      field="id"
+                      value={item.id}
+                      label={item.name}
+                      first={index === 0}
+                      last={index === items.length - 1}
                     />
-                    <button
-                      type="submit"
-                      className="btn-secondary"
-                    >
-                      {item.active ? "Retire" : "Restore"}
-                    </button>
-                  </form>
+                    <form action={setPackageActive}>
+                      <input type="hidden" name="id" value={item.id} />
+                      <input
+                        type="hidden"
+                        name="active"
+                        value={item.active ? "false" : "true"}
+                      />
+                      <button
+                        type="submit"
+                        className="btn-secondary"
+                      >
+                        {item.active ? "Retire" : "Restore"}
+                      </button>
+                    </form>
+                  </div>
                 </li>
               );
             })}
@@ -146,5 +179,49 @@ async function MenuList() {
         </section>
       ))}
     </main>
+  );
+}
+
+function MoveButtons({
+  action,
+  field,
+  value,
+  label,
+  first,
+  last,
+}: {
+  action: (formData: FormData) => Promise<void>;
+  field: "id" | "category";
+  value: string;
+  label: string;
+  first: boolean;
+  last: boolean;
+}) {
+  const button =
+    "flex size-11 items-center justify-center rounded-xl border border-neutral-300 disabled:opacity-30";
+  return (
+    <form action={action} className="flex gap-1">
+      <input type="hidden" name={field} value={value} />
+      <button
+        type="submit"
+        name="direction"
+        value="up"
+        disabled={first}
+        aria-label={`Move ${label} up`}
+        className={button}
+      >
+        &uarr;
+      </button>
+      <button
+        type="submit"
+        name="direction"
+        value="down"
+        disabled={last}
+        aria-label={`Move ${label} down`}
+        className={button}
+      >
+        &darr;
+      </button>
+    </form>
   );
 }

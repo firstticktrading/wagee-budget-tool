@@ -14,7 +14,7 @@ export function ApplyForm() {
 
   if (state.applied) {
     return (
-      <div className="space-y-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm">
+      <div className="space-y-3 card bg-neutral-50 p-4 text-sm">
         <p className="font-medium">Thanks, your application is in.</p>
         <p>
           We&rsquo;ll look it over and let you know. In the meantime you can{" "}
