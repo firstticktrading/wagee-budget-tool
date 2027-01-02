@@ -1,4 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -7,6 +8,7 @@ import { packageChoices, packages } from "@/db/schema";
 import { PackageForm } from "@/components/package-form";
 import { centsToDollarInput } from "@/domain/money";
 import { formatChoiceLines } from "@/domain/choices";
+import { requireManager } from "@/lib/auth/session";
 import { getCurrentCafe } from "@/lib/cafe";
 import { updatePackage } from "../actions";
 
@@ -26,6 +28,7 @@ async function EditPackageForm({ params }: { params: Promise<{ id: string }> }) 
   // The admin is always rendered at request time: it shows live data and must
   // never be prerendered or cached.
   await connection();
+  await requireManager();
   const { id } = await params;
   const cafe = await getCurrentCafe();
   const db = getDb();
@@ -54,7 +57,15 @@ async function EditPackageForm({ params }: { params: Promise<{ id: string }> }) 
 
   return (
     <main className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{item.name}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">{item.name}</h1>
+        <Link
+          href={`/admin/menu/new?from=${item.id}`}
+          className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm"
+        >
+          Make a copy
+        </Link>
+      </div>
       <PackageForm
         action={updatePackage}
         submitLabel="Save changes"
@@ -64,12 +75,12 @@ async function EditPackageForm({ params }: { params: Promise<{ id: string }> }) 
           name: item.name,
           description: item.description ?? "",
           category: item.category ?? "",
+          allergens: item.allergens ?? "",
           mode: item.mode,
           price: centsToDollarInput(item.priceCents),
           serves: item.serves === null ? "" : String(item.serves),
           leadTimeDays: item.leadTimeDays,
           minQuantity: item.minQuantity,
-          sortOrder: item.sortOrder,
           active: item.active,
           choiceGroup: choices[0]?.groupName ?? "",
           choiceLines: formatChoiceLines(choices),
