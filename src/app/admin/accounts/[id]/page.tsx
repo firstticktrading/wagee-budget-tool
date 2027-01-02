@@ -11,7 +11,7 @@ import {
   describeSpendLimit,
 } from "@/domain/accounts";
 import { centsToDollarInput, formatCents } from "@/domain/money";
-import { requireStaff } from "@/lib/auth/session";
+import { requireManager } from "@/lib/auth/session";
 import { InvoicingForm, StatusButtons } from "./controls";
 
 export default function AccountPage({ params }: { params: Promise<{ id: string }> }) {
@@ -24,7 +24,7 @@ export default function AccountPage({ params }: { params: Promise<{ id: string }
 
 async function AccountDetail({ params }: { params: Promise<{ id: string }> }) {
   await connection();
-  const staff = await requireStaff();
+  const staff = await requireManager();
   const { id } = await params;
   const db = getDb();
 

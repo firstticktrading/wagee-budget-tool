@@ -13,6 +13,7 @@ import {
   statusLabel,
   statusMoves,
 } from "@/domain/orders";
+import { isManager } from "@/domain/team";
 import { requireStaff } from "@/lib/auth/session";
 import { getOrder } from "@/lib/orders/core";
 import { CancelForm, MoveButtons, RefundForm } from "./controls";
@@ -40,6 +41,7 @@ const when = (d: Date, timeZone: string) =>
 async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const staff = await requireStaff();
+  const manager = isManager(staff.role);
   const { id } = await params;
   if (!UUID.test(id)) notFound();
 
@@ -96,7 +98,7 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
       ) : (
         <section className="space-y-3">
           {moves.length > 0 && <MoveButtons orderId={order.id} fulfilment={order.fulfilment} moves={moves} current={order.status} />}
-          {mayCancelOrder(order.status) && <CancelForm orderId={order.id} />}
+          {manager && mayCancelOrder(order.status) && <CancelForm orderId={order.id} />}
         </section>
       )}
 
@@ -166,13 +168,13 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
               ? "Invoiced orders aren't refunded. A cancelled order stays off the invoice."
               : refundable > 0
                 ? order.status === "cancelled"
-                  ? `This order is cancelled but ${formatCents(refundable)} was paid by card. Refund it below.`
-                  : `${formatCents(refundable)} can be refunded.`
+                  ? `This order is cancelled but ${formatCents(refundable)} was paid by card. ${manager ? "Refund it below." : "A manager can refund it."}`
+                  : `${formatCents(refundable)} can be refunded${manager ? "" : " by a manager"}.`
                 : order.refundedCents > 0
                   ? "Everything paid by card has been refunded."
                   : "Nothing has been taken by card, so there is nothing to refund."}
           </p>
-          {refundable > 0 && (
+          {manager && refundable > 0 && (
             <RefundForm
               orderId={order.id}
               requestId={crypto.randomUUID()}

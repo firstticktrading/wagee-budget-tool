@@ -6,7 +6,7 @@ import { getDb } from "@/db";
 import { addDays, localDateString } from "@/domain/lead-time";
 import { formatServiceDate, formatSlotTime } from "@/domain/menu-copy";
 import { dayTotals, SLOT_STATE_LABELS, type SlotState, slotState, WEEKDAY_NAMES } from "@/domain/slot-templates";
-import { requireStaff } from "@/lib/auth/session";
+import { requireManager } from "@/lib/auth/session";
 import { cafeTimezone } from "@/lib/orders/core";
 import { listTemplates, slotsWithUsage } from "@/lib/slots/core";
 import {
@@ -42,7 +42,7 @@ const section = "space-y-4 rounded-xl border border-neutral-200 p-4 sm:p-5";
 async function Slots({ searchParams }: { searchParams: SearchParams }) {
   // Bookings change with every order, so this is always read fresh.
   await connection();
-  const staff = await requireStaff();
+  const staff = await requireManager();
   const db = getDb();
   const timeZone = await cafeTimezone(db, staff.cafeId);
   const today = localDateString(new Date(), timeZone);

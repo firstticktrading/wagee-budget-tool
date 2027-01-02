@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { cafes } from "@/db/schema";
 import { type CafeSettingsInput, parseCafeSettings } from "@/domain/cafe-settings";
-import { requireStaff } from "@/lib/auth/session";
+import { requireManager } from "@/lib/auth/session";
 
 export type SettingsFormState = {
   error: string | null;
@@ -20,14 +20,14 @@ const text = (formData: FormData, key: string) => String(formData.get(key) ?? ""
 
 /**
  * Saves the cafe's own settings. A server action is a public endpoint, so this
- * checks for staff itself, and writes only to the cafe that staff member
+ * checks for a Manager itself, and writes only to the cafe that staff member
  * belongs to.
  */
 export async function updateCafeSettings(
   prev: SettingsFormState,
   formData: FormData,
 ): Promise<SettingsFormState> {
-  const staff = await requireStaff();
+  const staff = await requireManager();
 
   const typed: CafeSettingsInput = {
     name: text(formData, "name"),
