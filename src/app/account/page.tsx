@@ -82,16 +82,14 @@ async function AccountView() {
     <div className="space-y-10">
       <header className="space-y-2">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{account.businessName}</h1>
+          <h1 className="page-title">{account.businessName}</h1>
           <form action={signOut}>
-            <button type="submit" className="text-sm underline">
+            <button type="submit" className="link text-sm">
               Sign out
             </button>
           </form>
         </div>
-        <p className="text-sm text-neutral-600">
-          Signed in as {me.name} ({me.email}).
-        </p>
+        <p className="text-sm text-neutral-600">Signed in as {me.name}</p>
         <StatusNote
           status={account.status}
           invoicing={account.invoicingEnabled}
@@ -108,7 +106,7 @@ async function AccountView() {
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">
+          <h2 className="section-title">
             {me.isAccountAdmin ? "This month" : "Your spending this month"}
           </h2>
           <p className="text-sm text-neutral-600">
@@ -125,10 +123,10 @@ async function AccountView() {
 
         {activity.orders.length > 0 && (
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+            <h3 className="text-sm font-medium text-neutral-600">
               Catering Orders
             </h3>
-            <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+            <ul className="card divide-y divide-neutral-200">
               {activity.orders.map((o) => (
                 <li key={o.id} className="flex flex-wrap justify-between gap-2 p-3 text-sm">
                   <span>
@@ -160,17 +158,17 @@ async function AccountView() {
 
         {activity.charges.length > 0 && (
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+            <h3 className="text-sm font-medium text-neutral-600">
               Account Charges at the counter
             </h3>
-            <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+            <ul className="card divide-y divide-neutral-200">
               {activity.charges.map((c) => (
                 <li key={c.id} className="flex flex-wrap justify-between gap-2 p-3 text-sm">
                   <span className="text-neutral-700">
                     {when.format(c.occurredAt)}
                     {me.isAccountAdmin && c.ordererName ? ` · ${c.ordererName}` : ""}
                     {c.overLimitOverride && (
-                      <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">
+                      <span className="ml-2 badge bg-amber-100 text-amber-900">
                         Over limit, allowed by the cafe
                       </span>
                     )}
@@ -178,7 +176,7 @@ async function AccountView() {
                   <span className="flex items-center gap-3">
                     {formatCents(c.amountCents)}
                     {c.receiptImageUrl && /^(https:\/\/|\/(?!\/))/.test(c.receiptImageUrl) ? (
-                      <a href={c.receiptImageUrl} target="_blank" rel="noreferrer" className="underline">
+                      <a href={c.receiptImageUrl} target="_blank" rel="noreferrer" className="link">
                         Receipt
                       </a>
                     ) : null}
@@ -192,8 +190,8 @@ async function AccountView() {
 
       {invoices.length > 0 && (
         <section className="space-y-4">
-          <h2 className="text-lg font-semibold">Invoices</h2>
-          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+          <h2 className="section-title">Invoices</h2>
+          <ul className="card divide-y divide-neutral-200">
             {invoices.map((invoice) => {
               const state = invoiceState(invoice, new Date());
               return (
@@ -203,7 +201,7 @@ async function AccountView() {
                       href={`/account/invoices/${invoice.id}/pdf`}
                       target="_blank"
                       rel="noreferrer"
-                      className="font-medium underline"
+                      className="link"
                     >
                       {invoice.reference}
                     </a>{" "}
@@ -229,14 +227,13 @@ async function AccountView() {
       {me.isAccountAdmin && (
         <section className="space-y-4">
           <div>
-            <h2 className="text-lg font-semibold">Who can order</h2>
+            <h2 className="section-title">Who can order</h2>
             <p className="mt-1 text-sm text-neutral-600">
-              People you add can sign in with their email. Only those ticked can charge
-              to your invoice, and never past their Spend Limit. Untick someone to stop
-              them; their past orders stay on record.
+              People you add sign in with their email. Tap a name to set who can charge to your
+              invoice, and their Spend Limit.
             </p>
           </div>
-          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+          <ul className="card divide-y divide-neutral-200">
             {rows.map((p) => (
               <li key={p.id}>
                 <PersonForm person={p} />
@@ -261,7 +258,7 @@ function StatusNote({
   termsDays: number;
   authorised: boolean;
 }) {
-  const box = "rounded-md border p-3 text-sm";
+  const box = "rounded-xl border p-4 text-sm";
   if (status === "pending") {
     return (
       <p className={`${box} border-amber-300 bg-amber-50 text-amber-900`}>
@@ -274,7 +271,7 @@ function StatusNote({
     return (
       <p className={`${box} border-neutral-200 bg-neutral-50`}>
         Approved. Orders are paid by card at checkout for now.{" "}
-        <Link href="/" className="underline">
+        <Link href="/" className="link">
           Order catering
         </Link>
       </p>
@@ -284,7 +281,7 @@ function StatusNote({
     <p className={`${box} border-green-200 bg-green-50 text-green-900`}>
       Approved to pay on invoice, {termsDays}-day terms. At checkout, choose to add an order to your
       invoice or pay by card.{" "}
-      <Link href="/" className="underline">
+      <Link href="/" className="link">
         Order catering
       </Link>
       {!authorised && " You haven't been authorised to charge to it yet; ask your Account's admin."}

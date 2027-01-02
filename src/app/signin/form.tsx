@@ -10,14 +10,14 @@ export function SignInForm({ askTestSiteCode = false }: { askTestSiteCode?: bool
 
   if (state.sent && state.previewLink) {
     return (
-      <div className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm">
+      <div className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
         <p>
           Test site: email is not set up yet, so here is the sign-in link instead.
           It works once and expires in 15 minutes.
         </p>
         <a
           href={state.previewLink}
-          className="inline-block rounded-md bg-neutral-900 px-4 py-2 font-medium text-white"
+          className="btn-primary"
         >
           Open sign-in link
         </a>
@@ -27,7 +27,7 @@ export function SignInForm({ askTestSiteCode = false }: { askTestSiteCode?: bool
 
   if (state.sent) {
     return (
-      <p className="rounded-md border border-neutral-200 bg-neutral-50 p-4 text-sm">
+      <p className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm">
         If that email is set up with us, a sign-in link is on its way. It works
         once and expires in 15 minutes.
       </p>
@@ -45,7 +45,7 @@ export function SignInForm({ askTestSiteCode = false }: { askTestSiteCode?: bool
         type="email"
         required
         autoComplete="email"
-        className="w-full rounded-md border border-neutral-300 px-3 py-2 text-base"
+        className="field"
       />
       {askTestSiteCode && (
         <>
@@ -57,7 +57,7 @@ export function SignInForm({ askTestSiteCode = false }: { askTestSiteCode?: bool
             name="testSiteCode"
             type="password"
             autoComplete="off"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-base"
+            className="field"
           />
         </>
       )}
@@ -65,7 +65,7 @@ export function SignInForm({ askTestSiteCode = false }: { askTestSiteCode?: bool
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+        className="btn-primary w-full"
       >
         {pending ? "Sending…" : "Email me a sign-in link"}
       </button>

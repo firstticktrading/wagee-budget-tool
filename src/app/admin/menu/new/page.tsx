@@ -14,7 +14,7 @@ type Search = Promise<{ from?: string | string[] }>;
 export default function NewPackagePage({ searchParams }: { searchParams: Search }) {
   return (
     <main className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Add an item</h1>
+      <h1 className="page-title">Add an item</h1>
       <Suspense fallback={<p className="text-sm text-neutral-500">Loading…</p>}>
         <NewPackageForm searchParams={searchParams} />
       </Suspense>

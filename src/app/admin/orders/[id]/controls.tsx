@@ -22,37 +22,46 @@ export function MoveButtons({
   const at = STATUS_FLOW.indexOf(current as (typeof STATUS_FLOW)[number]);
   const forward = moves.filter((m) => STATUS_FLOW.indexOf(m as (typeof STATUS_FLOW)[number]) > at);
   const back = moves.filter((m) => STATUS_FLOW.indexOf(m as (typeof STATUS_FLOW)[number]) < at);
+  const [next, ...skips] = forward;
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
+    <form action={action} className="space-y-2">
       <input type="hidden" name="orderId" value={orderId} />
-      {forward.map((to, i) => (
-        <button
-          key={to}
-          type="submit"
-          name="to"
-          value={to}
-          disabled={pending}
-          className={
-            i === 0
-              ? "rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-              : "rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium disabled:opacity-60"
-          }
-        >
-          {moveLabel(to, fulfilment)}
+      {next && (
+        <button type="submit" name="to" value={next} disabled={pending} className="btn-primary w-full sm:w-auto">
+          {moveLabel(next, fulfilment)}
         </button>
-      ))}
-      {back.map((to) => (
-        <button
-          key={to}
-          type="submit"
-          name="to"
-          value={to}
-          disabled={pending}
-          className="px-2 py-2 text-sm text-neutral-600 hover:underline disabled:opacity-60"
-        >
-          Undo, back to {statusLabel(to, fulfilment).toLowerCase()}
-        </button>
-      ))}
+      )}
+      {(skips.length > 0 || back.length > 0) && (
+        <details>
+          <summary className="link inline-flex min-h-11 items-center text-sm">Other steps</summary>
+          <div className="flex flex-wrap items-center gap-2">
+            {skips.map((to) => (
+              <button
+                key={to}
+                type="submit"
+                name="to"
+                value={to}
+                disabled={pending}
+                className="btn-secondary"
+              >
+                {moveLabel(to, fulfilment)}
+              </button>
+            ))}
+            {back.map((to) => (
+              <button
+                key={to}
+                type="submit"
+                name="to"
+                value={to}
+                disabled={pending}
+                className="px-2 py-2 text-sm text-neutral-600 hover:underline disabled:opacity-60"
+              >
+                Undo, back to {statusLabel(to, fulfilment).toLowerCase()}
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
     </form>
   );
@@ -61,7 +70,7 @@ export function MoveButtons({
 export function CancelForm({ orderId }: { orderId: string }) {
   const [state, action, pending] = useActionState(cancelOrderAction, initial);
   return (
-    <details className="rounded-xl border border-neutral-200 p-3">
+    <details className="card p-3">
       <summary className="cursor-pointer text-sm font-medium text-red-800">Cancel this order</summary>
       <form action={action} className="mt-3 space-y-2">
         <input type="hidden" name="orderId" value={orderId} />
@@ -72,7 +81,7 @@ export function CancelForm({ orderId }: { orderId: string }) {
             required
             maxLength={500}
             placeholder="Customer called to cancel"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-base"
+            className="field"
           />
         </label>
         <p className="text-sm text-neutral-600">
@@ -82,7 +91,7 @@ export function CancelForm({ orderId }: { orderId: string }) {
           <button
             type="submit"
             disabled={pending}
-            className="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+            className="btn-danger"
           >
             {pending ? "Cancelling…" : "Cancel order"}
           </button>
@@ -118,7 +127,7 @@ export function RefundForm({
     { ...initial, requestId },
   );
   return (
-    <details className="rounded-xl border border-neutral-200 p-3">
+    <details className="card p-3">
       <summary className="cursor-pointer text-sm font-medium">Refund by card</summary>
       <form action={action} className="mt-3 space-y-2">
         <input type="hidden" name="orderId" value={orderId} />
@@ -130,7 +139,7 @@ export function RefundForm({
             inputMode="decimal"
             required
             defaultValue={refundable}
-            className="w-40 rounded-md border border-neutral-300 px-3 py-2 text-base"
+            className="field w-40"
           />
         </label>
         <p className="text-sm text-neutral-600">
@@ -141,7 +150,7 @@ export function RefundForm({
           <button
             type="submit"
             disabled={pending}
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+            className="btn-primary"
           >
             {pending ? "Refunding…" : "Refund"}
           </button>

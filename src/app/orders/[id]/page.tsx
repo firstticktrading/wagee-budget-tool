@@ -76,12 +76,12 @@ async function OrderConfirmation({ params, searchParams }: { params: Params; sea
         cafe={{ name: cafe.name, phone: cafe.phone }}
       />
 
-      <section className="space-y-1 rounded-xl bg-neutral-100 p-4 text-sm">
-        <p className="font-medium">
-          {order.fulfilment === "pickup" ? "Pickup" : "Delivery"} {formatServiceDate(slot.serviceDate)},{" "}
-          {formatSlotTime(slot.startTime, slot.endTime)}
+      <section className="space-y-1 rounded-2xl bg-brand-soft p-4">
+        <p className="text-sm text-neutral-600">{order.fulfilment === "pickup" ? "Pickup" : "Delivery"}</p>
+        <p className="text-lg font-semibold">
+          {formatServiceDate(slot.serviceDate)}, {formatSlotTime(slot.startTime, slot.endTime)}
         </p>
-        <p className="text-neutral-600">
+        <p className="text-sm text-neutral-600">
           {order.fulfilment === "pickup"
             ? [cafe.addressLine1, cafe.suburb].filter(Boolean).join(", ")
             : [order.deliveryAddressLine1, order.deliverySuburb, order.deliveryPostcode].filter(Boolean).join(", ")}
@@ -89,8 +89,8 @@ async function OrderConfirmation({ params, searchParams }: { params: Params; sea
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">What you ordered</h2>
-        <ul className="divide-y divide-neutral-200">
+        <h2 className="section-title">What you ordered</h2>
+        <ul className="card divide-y divide-neutral-200 px-4">
           {items.map((item) => (
             <li key={item.id} className="flex items-start justify-between gap-3 py-3 text-sm">
               <div>
@@ -105,7 +105,7 @@ async function OrderConfirmation({ params, searchParams }: { params: Params; sea
             </li>
           ))}
         </ul>
-        <dl className="space-y-1 text-sm">
+        <dl className="space-y-1 px-4 text-sm">
           <div className="flex justify-between">
             <dt className="text-neutral-600">Subtotal</dt>
             <dd>{formatCents(order.subtotalCents)}</dd>
@@ -116,7 +116,7 @@ async function OrderConfirmation({ params, searchParams }: { params: Params; sea
               <dd>{order.deliveryFeeCents === 0 ? "Free" : formatCents(order.deliveryFeeCents)}</dd>
             </div>
           ) : null}
-          <div className="flex justify-between font-semibold">
+          <div className="flex justify-between text-lg font-semibold">
             <dt>Total</dt>
             <dd>{formatCents(order.totalCents)}</dd>
           </div>
@@ -134,7 +134,7 @@ async function OrderConfirmation({ params, searchParams }: { params: Params; sea
         {order.notes ? <p className="text-sm text-neutral-600">Your notes: {order.notes}</p> : null}
       </section>
 
-      <Link href="/" className="inline-block text-sm underline">
+      <Link href="/" className="link text-sm">
         Back to the menu
       </Link>
     </div>
@@ -176,7 +176,7 @@ function OrderHeader({ order, cafe }: { order: OrderForHeader; cafe: { name: str
     return (
       <header className="space-y-2">
         <p className="text-sm text-neutral-600">Order cancelled</p>
-        <h1 className="text-2xl font-semibold tracking-tight">This order was cancelled</h1>
+        <h1 className="page-title">This order was cancelled</h1>
         <p>
           {order.paymentMethod === "invoice"
             ? <>Order {reference} was cancelled and won&apos;t be on your invoice. Call {call} with any questions.</>
@@ -192,10 +192,10 @@ function OrderHeader({ order, cafe }: { order: OrderForHeader; cafe: { name: str
     return (
       <header className="space-y-2">
         <ClearCart />
-        <p className="text-sm text-neutral-600">
-          Order confirmed · {order.paymentMethod === "invoice" ? "On your business's invoice" : "Paid by card"}
+        <p className="badge bg-brand-soft text-sm text-brand">
+          ✓ Order confirmed · {order.paymentMethod === "invoice" ? "On your business's invoice" : "Paid by card"}
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight">Thanks, {order.customerName}</h1>
+        <h1 className="page-title">Thanks, {order.customerName}</h1>
         <p>
           Your reference is {reference}. Quote it if you call {call}.
         </p>
@@ -206,7 +206,7 @@ function OrderHeader({ order, cafe }: { order: OrderForHeader; cafe: { name: str
   return (
     <header className="space-y-2">
       <p className="text-sm text-neutral-600">Waiting for payment</p>
-      <h1 className="text-2xl font-semibold tracking-tight">Thanks, {order.customerName}</h1>
+      <h1 className="page-title">Thanks, {order.customerName}</h1>
       <p>
         We haven&apos;t had word of your card payment for order {reference} yet. Refresh this page in a
         moment. If you didn&apos;t finish paying, the order is cancelled on its own and nothing is charged.

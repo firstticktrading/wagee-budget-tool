@@ -40,14 +40,14 @@ async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="space-y-8">
       <header className="space-y-2">
-        <Link href="/admin/invoices" className="text-sm text-neutral-500 hover:underline">
+        <Link href="/admin/invoices" className="link text-sm">
           ← Invoices
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="page-title">
           {invoice.reference} <span className="text-neutral-500">· {INVOICE_STATUS_LABELS[state]}</span>
         </h1>
         <p className="text-neutral-700">
-          <Link href={`/admin/accounts/${account.id}`} className="underline">
+          <Link href={`/admin/accounts/${account.id}`} className="link">
             {document.parties.to.businessName}
           </Link>{" "}
           · {formatCents(invoice.totalCents)}
@@ -58,7 +58,7 @@ async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
       {missing && (
         <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           {missing}{" "}
-          <Link href="/admin/settings" className="underline">
+          <Link href="/admin/settings" className="link">
             Open Settings
           </Link>
         </p>
@@ -76,13 +76,13 @@ async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
         href={`/admin/invoices/${invoice.id}/pdf`}
         target="_blank"
         rel="noreferrer"
-        className="inline-block text-sm font-medium underline"
+        className="link inline-block text-sm"
       >
         Open the PDF
       </a>
 
       <section className="space-y-3">
-        <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+        <ul className="card divide-y divide-neutral-200">
           {lines.map((line) => {
             const [title, ...detail] = line.description.split("\n");
             return (

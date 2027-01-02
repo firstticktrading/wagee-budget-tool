@@ -26,6 +26,10 @@
   four large ones are not the same load on the kitchen.
 - Account Charge amounts are typed by a person, never read off the receipt
   image. Thermal receipts OCR badly and a misread means a wrong invoice.
+- The look lives in `src/app/globals.css`. Use its classes (`btn-primary`,
+  `btn-secondary`, `field`, `card`, `badge`, `link`, `page-title`,
+  `section-title`) rather than restyling by hand. One `btn-primary` per screen
+  or form.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

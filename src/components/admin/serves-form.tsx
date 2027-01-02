@@ -38,7 +38,7 @@ export function ServesForm({
                 <input
                   name={`serves:${item.id}`}
                   inputMode="numeric"
-                  className="w-16 rounded-lg border border-amber-300 bg-white px-2 py-2 text-base text-neutral-900"
+                  className="w-16 rounded-xl border border-amber-300 bg-white px-2 py-2 text-base text-neutral-900"
                 />
                 <span className="w-20 text-amber-800">people per {item.unit}</span>
               </span>
@@ -49,7 +49,7 @@ export function ServesForm({
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 rounded-lg bg-amber-900 px-4 font-medium text-white disabled:opacity-50"
+        className="btn-primary"
       >
         {pending ? "Saving…" : "Save these numbers"}
       </button>

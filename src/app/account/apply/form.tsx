@@ -6,7 +6,7 @@ import { applyAction, type ApplyState } from "../actions";
 
 const initial: ApplyState = { applied: false, error: null };
 
-const input = "w-full rounded-md border border-neutral-300 px-3 py-2 text-base";
+const input = "field";
 const label = "block text-sm font-medium";
 
 export function ApplyForm() {
@@ -14,11 +14,11 @@ export function ApplyForm() {
 
   if (state.applied) {
     return (
-      <div className="space-y-3 rounded-md border border-neutral-200 bg-neutral-50 p-4 text-sm">
+      <div className="space-y-3 card bg-neutral-50 p-4 text-sm">
         <p className="font-medium">Thanks, your application is in.</p>
         <p>
           We&rsquo;ll look it over and let you know. In the meantime you can{" "}
-          <Link href="/signin" className="underline">
+          <Link href="/signin" className="link">
             sign in
           </Link>{" "}
           with the email you gave to see where it stands.
@@ -43,7 +43,7 @@ export function ApplyForm() {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+        className="btn-primary w-full"
       >
         {pending ? "Sending…" : "Apply for an Account"}
       </button>

@@ -29,7 +29,7 @@ async function Confirm({ searchParams }: { searchParams: Promise<{ token?: strin
     return (
       <p className="text-sm">
         This link is incomplete.{" "}
-        <Link href="/signin" className="underline">
+        <Link href="/signin" className="link">
           Ask for a new one
         </Link>
         .
@@ -39,7 +39,7 @@ async function Confirm({ searchParams }: { searchParams: Promise<{ token?: strin
 
   return (
     <form action={verifySignIn} className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Finish signing in</h1>
+      <h1 className="page-title">Finish signing in</h1>
       <input type="hidden" name="token" value={token} />
       <SignInButton />
     </form>

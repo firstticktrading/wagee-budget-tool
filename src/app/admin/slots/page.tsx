@@ -37,7 +37,7 @@ const STATE_STYLES: Record<SlotState, string> = {
   full: "bg-amber-100 text-amber-900",
 };
 
-const section = "space-y-4 rounded-xl border border-neutral-200 p-4 sm:p-5";
+const section = "card space-y-4 p-4 sm:p-5";
 
 async function Slots({ searchParams }: { searchParams: SearchParams }) {
   // Bookings change with every order, so this is always read fresh.
@@ -61,44 +61,45 @@ async function Slots({ searchParams }: { searchParams: SearchParams }) {
   for (const s of daySlots) days.set(s.serviceDate, [...(days.get(s.serviceDate) ?? []), s]);
 
   return (
-    <main className="space-y-8">
+    <main className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Slots</h1>
+        <h1 className="page-title">Slots</h1>
         <p className="mt-1 text-sm text-neutral-600">
-          How many orders and servings the kitchen takes each hour. Capacity is counted in servings,
-          so a few large orders can fill an hour as surely as many small ones.
+          How much food the kitchen takes on each hour, counted in servings.
         </p>
       </header>
 
-      <section className={section}>
-        <div>
-          <h2 className="text-base font-semibold">Close for a holiday</h2>
-          <p className="mt-1 text-sm text-neutral-600">
+      <details className="card group">
+        <summary className="section-title flex min-h-14 items-center justify-between gap-3 px-4 sm:px-5">
+          Close for a holiday
+          <span className="link text-sm group-open:hidden">Open</span>
+          <span className="link hidden text-sm group-open:inline">Close</span>
+        </summary>
+        <div className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">
+          <p className="text-sm text-neutral-600">
             Stops new orders for every day from the first to the last. Orders already booked are kept.
           </p>
-        </div>
         <CloseDaysForm action={closeDaysAction} today={today} />
-      </section>
+        </div>
+      </details>
 
       <section className={section}>
         <div>
-          <h2 className="text-base font-semibold">Each day</h2>
+          <h2 className="section-title">Each day</h2>
           <p className="mt-1 text-sm text-neutral-600">
-            Booked servings against capacity. Change one hour, or close it, without touching the
-            weekly pattern. Closing an hour stops new orders straight away and keeps the ones
-            already in it.
+            Tap an hour to change how much it takes, or to close it. Orders already in it are kept.
           </p>
         </div>
         <nav className="flex items-center justify-between text-sm">
-          <Link href={`/admin/slots?from=${addDays(from, -DAYS_SHOWN)}`} className="underline">
+          <Link href={`/admin/slots?from=${addDays(from, -DAYS_SHOWN)}`} className="link flex min-h-11 items-center">
             ← Earlier
           </Link>
           {from !== today ? (
-            <Link href="/admin/slots" className="underline">
+            <Link href="/admin/slots" className="link flex min-h-11 items-center">
               Today
             </Link>
           ) : null}
-          <Link href={`/admin/slots?from=${addDays(from, DAYS_SHOWN)}`} className="underline">
+          <Link href={`/admin/slots?from=${addDays(from, DAYS_SHOWN)}`} className="link flex min-h-11 items-center">
             Later →
           </Link>
         </nav>
@@ -116,31 +117,30 @@ async function Slots({ searchParams }: { searchParams: SearchParams }) {
             <div key={date} className="space-y-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-neutral-200 pb-1">
                 <h3 className="font-medium">{formatServiceDate(date)}</h3>
-                <p className="text-sm text-neutral-700">
-                  <strong>{totals.servesBooked}</strong> of {totals.capacityServes} servings booked ·{" "}
-                  <strong>{totals.servesLeft}</strong> servings left · <strong>{totals.ordersLeft}</strong>{" "}
-                  {totals.ordersLeft === 1 ? "order" : "orders"} left
+                <p className="text-sm text-neutral-600">
+                  {totals.servesBooked} of {totals.capacityServes} servings booked
                 </p>
               </div>
               <ul className="divide-y divide-neutral-100">
                 {list.map((s) => {
                   const state = slotState(s, now);
                   return (
-                    <li key={s.id} className="py-2">
+                    <li key={s.id}>
                       <details>
-                        <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                          <span className="w-24 font-medium">{formatSlotTime(s.startTime, s.endTime)}</span>
+                        <summary className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                          <span className="w-20 font-medium">{formatSlotTime(s.startTime, s.endTime)}</span>
                           <span>
                             {s.usage.servesBooked}/{s.capacityServes} servings
                           </span>
                           <span>
                             {s.usage.orderCount}/{s.maxOrders} orders
                           </span>
-                          <span className={`rounded px-1.5 py-0.5 text-xs ${STATE_STYLES[state]}`}>
-                            {SLOT_STATE_LABELS[state]}
-                          </span>
+                          {/* Open is the normal case, so only the exceptions get a label. */}
+                          {state === "open" ? null : (
+                            <span className={`badge ${STATE_STYLES[state]}`}>{SLOT_STATE_LABELS[state]}</span>
+                          )}
                           {s.note ? <span className="text-xs text-neutral-500">{s.note}</span> : null}
-                          <span className="ml-auto text-xs text-neutral-500 underline">Change</span>
+                          <span className="link ml-auto">Edit</span>
                         </summary>
                         <SlotForm action={updateSlotAction} slot={s} />
                       </details>
@@ -153,20 +153,23 @@ async function Slots({ searchParams }: { searchParams: SearchParams }) {
         })}
       </section>
 
-      <section className={section}>
-        <div>
-          <h2 className="text-base font-semibold">Weekly pattern</h2>
-          <p className="mt-1 text-sm text-neutral-600">
+      <details className="card group">
+        <summary className="section-title flex min-h-14 items-center justify-between gap-3 px-4 sm:px-5">
+          Weekly pattern
+          <span className="link text-sm group-open:hidden">Open</span>
+          <span className="link hidden text-sm group-open:inline">Close</span>
+        </summary>
+        <div className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">
+          <p className="text-sm text-neutral-600">
             The hours you usually take orders. Changes here apply only to slots you generate
             afterwards; hours already on sale keep their capacity, so change those under Each day.
           </p>
-        </div>
         {templates.length === 0 ? <p className="text-sm text-neutral-600">No hours set up yet.</p> : null}
         <ul className="space-y-2">
           {templates.map((t) => (
             <li key={t.id} className="border-b border-neutral-100 pb-2">
               <details>
-                <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                <summary className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                   <span className="w-40 font-medium">
                     {WEEKDAY_NAMES[t.weekday]} {formatSlotTime(t.startTime, t.endTime)}
                   </span>
@@ -174,9 +177,9 @@ async function Slots({ searchParams }: { searchParams: SearchParams }) {
                   <span>{t.maxOrders} orders</span>
                   <span className="text-neutral-500">cutoff {t.cutoffHoursBefore}h before</span>
                   {t.active ? null : (
-                    <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-700">Off</span>
+                    <span className="badge bg-neutral-100 text-neutral-700">Off</span>
                   )}
-                  <span className="ml-auto text-xs text-neutral-500 underline">Change</span>
+                  <span className="link ml-auto">Edit</span>
                 </summary>
                 <div className="space-y-2 pt-2">
                   <TemplateForm action={saveSlotTemplate} values={t} submitLabel="Save" />
@@ -207,18 +210,23 @@ async function Slots({ searchParams }: { searchParams: SearchParams }) {
             }}
           />
         </div>
-      </section>
+        </div>
+      </details>
 
-      <section className={section}>
-        <div>
-          <h2 className="text-base font-semibold">Generate slots</h2>
-          <p className="mt-1 text-sm text-neutral-600">
+      <details className="card group">
+        <summary className="section-title flex min-h-14 items-center justify-between gap-3 px-4 sm:px-5">
+          Generate slots
+          <span className="link text-sm group-open:hidden">Open</span>
+          <span className="link hidden text-sm group-open:inline">Close</span>
+        </summary>
+        <div className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">
+          <p className="text-sm text-neutral-600">
             Puts the weekly pattern on sale from today. Hours that already exist are left exactly as
             they are, so it is safe to run again.
           </p>
-        </div>
         <GenerateForm action={generateSlotsAction} />
-      </section>
+        </div>
+      </details>
     </main>
   );
 }

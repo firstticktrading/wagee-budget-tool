@@ -58,10 +58,10 @@ async function EditPackageForm({ params }: { params: Promise<{ id: string }> }) 
   return (
     <main className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{item.name}</h1>
+        <h1 className="page-title">{item.name}</h1>
         <Link
           href={`/admin/menu/new?from=${item.id}`}
-          className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm"
+          className="btn-secondary"
         >
           Make a copy
         </Link>

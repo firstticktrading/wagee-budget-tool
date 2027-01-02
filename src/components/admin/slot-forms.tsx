@@ -10,7 +10,7 @@ const initial: SlotsFormState = { error: null, message: null, attempt: 0 };
 const field = "w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-base";
 const label = "block text-xs font-medium text-neutral-700";
 const button =
-  "rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50";
+  "btn-primary";
 
 function Feedback({ state }: { state: SlotsFormState }) {
   if (state.error) {
@@ -164,7 +164,7 @@ export function CloseDaysForm({ action, today }: { action: Action; today: string
           type="submit"
           name="intent"
           value="reopen"
-          className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium disabled:opacity-50"
+          className="btn-secondary"
           disabled={pending}
         >
           Reopen these days

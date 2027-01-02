@@ -1,3 +1,4 @@
+import { AdminNav } from "@/components/admin/admin-nav";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
@@ -37,12 +38,12 @@ async function Gate({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <header className="border-b border-neutral-200">
-        <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4">
-          <Link href="/admin/orders" className="text-sm font-semibold">
+      <header className="border-b border-neutral-200 bg-white">
+        <div className="mx-auto w-full max-w-4xl px-5 pt-3 pb-1">
+          <Link href="/admin/orders" className="font-semibold">
             {cafe.name} admin
           </Link>
-          <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-neutral-600">
+          <AdminNav>
             <Link href="/admin/orders" className="hover:text-neutral-900">
               Orders
             </Link>
@@ -58,7 +59,7 @@ async function Gate({ children }: { children: ReactNode }) {
                 Sign out
               </button>
             </form>
-          </nav>
+          </AdminNav>
         </div>
       </header>
       <div className="mx-auto w-full max-w-4xl flex-1 px-5 py-8">{children}</div>

@@ -64,12 +64,12 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="space-y-8">
       <header className="space-y-2">
-        <Link href="/admin/orders" className="text-sm text-neutral-500 hover:underline">
+        <Link href="/admin/orders" className="link text-sm">
           ← Orders
         </Link>
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            <span className="font-mono">{order.reference}</span>{" "}
+          <h1 className="page-title">
+            {order.reference}{" "}
             <span className="text-neutral-500">
               · {awaitingPayment(order) ? "Awaiting payment" : statusLabel(order.status, order.fulfilment)}
             </span>
@@ -102,9 +102,18 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
         </section>
       )}
 
+      {/* Above the food, because this is where dietary needs are written. */}
+      {(order.notes || order.kitchenNotes) && (
+        <section className="space-y-1 rounded-2xl bg-amber-50 p-4 text-amber-900">
+          <h2 className="font-semibold">Notes</h2>
+          {order.notes && <p className="whitespace-pre-line">From the customer: {order.notes}</p>}
+          {order.kitchenNotes && <p className="whitespace-pre-line">Kitchen: {order.kitchenNotes}</p>}
+        </section>
+      )}
+
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Food</h2>
-        <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+        <h2 className="section-title">Food</h2>
+        <ul className="card divide-y divide-neutral-200">
           {items.map((item) => (
             <li key={item.id} className="flex items-start justify-between gap-4 p-4">
               <div className="min-w-0">
@@ -136,9 +145,9 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
         </dl>
       </section>
 
-      <section className="grid gap-6 sm:grid-cols-2">
-        <div className="space-y-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Contact</h2>
+      <section className="grid items-start gap-4 sm:grid-cols-2">
+        <div className="card space-y-3 p-4">
+          <h2 className="section-title">Contact</h2>
           <dl className="space-y-1 text-sm">
             {contact.map(([label, value]) =>
               value ? <Row key={label} label={label} value={value} /> : null,
@@ -156,8 +165,8 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
             </div>
           )}
         </div>
-        <div className="space-y-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Payment</h2>
+        <div className="card space-y-3 p-4">
+          <h2 className="section-title">Payment</h2>
           <dl className="space-y-1 text-sm">
             <Row label="Method" value={order.paymentMethod === "invoice" ? "Monthly invoice" : "Card"} />
             <Row label="Status" value={PAYMENT_STATUS_LABELS[order.paymentStatus]} />
@@ -185,16 +194,8 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </section>
 
-      {(order.notes || order.kitchenNotes) && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Notes</h2>
-          {order.notes && <p className="whitespace-pre-line text-sm">From the customer: {order.notes}</p>}
-          {order.kitchenNotes && <p className="whitespace-pre-line text-sm">Kitchen: {order.kitchenNotes}</p>}
-        </section>
-      )}
-
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">History</h2>
+        <h2 className="section-title">History</h2>
         <ol className="space-y-1 text-sm">
           <li className="text-neutral-700">
             {when(order.placedAt, timezone)} · Placed by {order.customerName ?? "the customer"}

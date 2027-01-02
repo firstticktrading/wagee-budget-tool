@@ -54,8 +54,26 @@ export type CheckoutSlot = {
 const subscribeNever = () => () => {};
 
 const input =
-  "min-h-11 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base";
-const sectionTitle = "text-sm font-semibold uppercase tracking-wide text-neutral-500";
+  "field";
+const sectionTitle = "section-title";
+
+/** A day or time to pick. Muted when it can't be had, filled when it is the one chosen. */
+function option(chosen: boolean, available: boolean) {
+  const look = chosen
+    ? "border-brand bg-brand text-white"
+    : available
+      ? "cursor-pointer border-neutral-300 bg-white hover:border-brand"
+      : "border-neutral-200 bg-neutral-100 text-neutral-500";
+  return `relative flex min-h-12 flex-col justify-center rounded-xl border py-2 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand ${look}`;
+}
+
+/** ["Tue", "8", "Dec"]. Noon UTC keeps the weekday right, as in formatServiceDate. */
+function shortDate(date: string): [string, string, string] {
+  const at = new Date(`${date}T12:00:00Z`);
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-AU", { ...options, timeZone: "UTC" }).format(at);
+  return [part({ weekday: "short" }), part({ day: "numeric" }), part({ month: "short" })];
+}
 
 export function CheckoutForm({
   cafe,
@@ -80,6 +98,7 @@ export function CheckoutForm({
 
   const [fulfilment, setFulfilment] = useState<FulfilmentMethod>("pickup");
   const [slotId, setSlotId] = useState<string | null>(null);
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [recipients, setRecipients] = useState<Record<string, string>>({});
   const [delivery, setDelivery] = useState({ addressLine1: "", suburb: "", postcode: "", instructions: "" });
   const [contact, setContact] = useState(account?.contact ?? { name: "", email: "", phone: "" });
@@ -121,13 +140,18 @@ export function CheckoutForm({
   const byDate = new Map<string, CheckoutSlot[]>();
   for (const s of slots) byDate.set(s.serviceDate, [...(byDate.get(s.serviceDate) ?? []), s]);
 
+  const hasRoom = (date: string) => byDate.get(date)?.some((s) => availability.get(s.id)?.available) ?? false;
+  // Opens on the first day with a free time, until they pick a day themselves.
+  const shownDate =
+    (pickedDate && byDate.has(pickedDate) ? pickedDate : null) ?? [...byDate.keys()].find(hasRoom) ?? [...byDate.keys()][0];
+
   if (!hydrated) return <p className="text-sm text-neutral-500">Loading your cart…</p>;
 
   if (lines.length === 0) {
     return (
       <div className="space-y-3">
         <p>{dropped.length > 0 ? "The items in your cart are no longer on the menu." : "Your cart is empty."}</p>
-        <Link href="/" className="underline">
+        <Link href="/" className="link">
           Back to the menu
         </Link>
       </div>
@@ -186,7 +210,7 @@ export function CheckoutForm({
 
       <section className="space-y-3">
         <h2 className={sectionTitle}>Your order</h2>
-        <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+        <ul className="card divide-y divide-neutral-200">
           {lines.map((line) => (
             <li key={line.key} className="space-y-2 p-4">
               <div className="flex items-start justify-between gap-3">
@@ -198,8 +222,8 @@ export function CheckoutForm({
                 <p className="shrink-0 text-sm">{formatCents(line.unitPriceCents * line.quantity)}</p>
               </div>
               <details className="text-sm">
-                <summary className="cursor-pointer text-neutral-600 underline">
-                  Add names for the labels (optional)
+                <summary className="link">
+                  Add names for labels (optional)
                 </summary>
                 <label className="mt-2 block">
                   <span className="mb-1 block text-neutral-600">
@@ -216,7 +240,7 @@ export function CheckoutForm({
             </li>
           ))}
         </ul>
-        <Link href="/" className="inline-block text-sm underline">
+        <Link href="/" className="link inline-block text-sm">
           Change items
         </Link>
       </section>
@@ -280,7 +304,7 @@ export function CheckoutForm({
                 />
               </Field>
             </div>
-            <p className="text-xs text-neutral-500">
+            <p className="text-sm text-neutral-600">
               We deliver to {cafe.deliverySuburbs.join(", ")}. Somewhere else? Choose pickup, or
               get in touch.
             </p>
@@ -297,31 +321,51 @@ export function CheckoutForm({
       </section>
 
       <section className="space-y-3">
-        <h2 className={sectionTitle}>When</h2>
+        <h2 className={sectionTitle}>Day and time</h2>
         {earliest ? (
           <p className="text-sm text-neutral-600">
             The earliest we can serve this order is {formatServiceDate(earliest)}.
           </p>
         ) : null}
         <div className="space-y-4">
-          {[...byDate.entries()].map(([date, daySlots]) => (
-            <fieldset key={date} className="space-y-2">
-              <legend className="text-sm font-medium">{formatServiceDate(date)}</legend>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {daySlots.map((s) => {
+          {byDate.size > 0 ? (
+            <fieldset className="min-w-0">
+              <legend className="mb-2 text-sm font-medium">Day</legend>
+              <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
+                {[...byDate.keys()].map((date) => {
+                  const [weekday, day, month] = shortDate(date);
+                  return (
+                    <label key={date} className={`${option(date === shownDate, hasRoom(date))} w-16 shrink-0 items-center`}>
+                      <input
+                        type="radio"
+                        name="date"
+                        value={date}
+                        aria-label={`${formatServiceDate(date)}${hasRoom(date) ? "" : ", no times free"}`}
+                        checked={date === shownDate}
+                        onChange={() => {
+                          setPickedDate(date);
+                          setSlotId(null);
+                        }}
+                        className="sr-only"
+                      />
+                      <span className="text-xs">{weekday}</span>
+                      <span className="text-lg leading-tight font-semibold">{day}</span>
+                      <span className="text-xs">{month}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ) : null}
+          {shownDate ? (
+            <fieldset className="min-w-0">
+              <legend className="mb-2 text-sm font-medium">Time on {formatServiceDate(shownDate)}</legend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {byDate.get(shownDate)?.map((s) => {
                   const a = availability.get(s.id);
                   const available = a?.available ?? false;
                   return (
-                    <label
-                      key={s.id}
-                      className={`flex min-h-12 cursor-pointer flex-col justify-center rounded-lg border px-3 py-2 text-sm ${
-                        slotId === s.id && available
-                          ? "border-neutral-900 bg-neutral-900 text-white"
-                          : available
-                            ? "border-neutral-300"
-                            : "cursor-not-allowed border-neutral-200 bg-neutral-50 text-neutral-400"
-                      }`}
-                    >
+                    <label key={s.id} className={`${option(slotId === s.id && available, available)} px-3`}>
                       <input
                         type="radio"
                         name="slot"
@@ -338,7 +382,7 @@ export function CheckoutForm({
                 })}
               </div>
             </fieldset>
-          ))}
+          ) : null}
           {slots.length === 0 ? (
             <p className="text-sm text-neutral-600">No times are open for ordering yet. Please call us.</p>
           ) : null}
@@ -416,7 +460,7 @@ export function CheckoutForm({
         </section>
       ) : null}
 
-      <section className="space-y-3">
+      <section className="card space-y-4 p-4">
         <dl className="space-y-1 text-sm">
           <Row label="Subtotal" value={formatCents(priced.subtotalCents)} />
           {fulfilment === "delivery" ? (
@@ -439,7 +483,7 @@ export function CheckoutForm({
         <button
           type="submit"
           disabled={pending || !chosenSlot || !suburbOk || !paymentMethod}
-          className="flex min-h-12 w-full items-center justify-center rounded-xl bg-neutral-900 px-4 font-medium text-white disabled:bg-neutral-300"
+          className="btn-primary min-h-12 w-full text-base"
         >
           {pending
             ? paymentMethod === "invoice"
@@ -452,7 +496,7 @@ export function CheckoutForm({
                 : `${paymentMethod === "invoice" ? "Place order on invoice" : "Pay by card"} · ${formatCents(priced.totalCents)}`}
         </button>
         {chosenSlot ? (
-          <p className="text-center text-xs text-neutral-500">
+          <p className="text-center text-sm text-neutral-600">
             {fulfilment === "pickup" ? "Pickup" : "Delivery"} {formatServiceDate(chosenSlot.serviceDate)},{" "}
             {formatSlotTime(chosenSlot.startTime, chosenSlot.endTime)}.
             {paymentMethod === "card"
@@ -468,7 +512,7 @@ export function CheckoutForm({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block text-sm">
-      <span className="mb-1 block text-neutral-600">{label}</span>
+      <span className="mb-1 block font-medium">{label}</span>
       {children}
     </label>
   );
@@ -487,8 +531,8 @@ function Choice({
 }) {
   return (
     <label
-      className={`block cursor-pointer rounded-xl border p-4 ${
-        checked ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-300"
+      className={`relative block cursor-pointer rounded-xl border p-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand ${
+        checked ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-neutral-300 bg-white"
       }`}
     >
       <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
@@ -499,7 +543,7 @@ function Choice({
 
 function Row({ label, value, strong, muted }: { label: string; value: string; strong?: boolean; muted?: boolean }) {
   return (
-    <div className={`flex justify-between ${strong ? "font-semibold" : ""} ${muted ? "text-neutral-500" : ""}`}>
+    <div className={`flex justify-between ${strong ? "text-lg font-semibold" : ""} ${muted ? "text-neutral-500" : ""}`}>
       <dt className={strong || muted ? "" : "text-neutral-600"}>{label}</dt>
       <dd>{value}</dd>
     </div>
